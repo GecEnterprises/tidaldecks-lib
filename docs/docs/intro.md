@@ -1,0 +1,50 @@
+---
+sidebar_position: 1
+title: Get started
+---
+
+# Get started
+
+TidalDecks is a small TidalCycles-inspired Haskell environment for live-coding
+DJ operations. Mixxx is the first target. Generic controls use Mixxx's generic
+OSC controller, while atomic Load Code deck plans use the separate TidalDecks
+adapter layer.
+
+## Build the client
+
+Install GHC and Cabal, then run:
+
+```shell
+cabal update
+cabal build all
+cabal test all
+```
+
+Enable OSC in the TidalDecks Mixxx adapter at `127.0.0.1:7000`, then use a Load
+Code shown in Mixxx's library:
+
+```shell
+cabal run tidal-decks -- 1 funstu play 2 0.5
+```
+
+## Live-code in GHCi
+
+```shell
+cabal repl
+```
+
+```haskell
+import Sound.TidalDecks
+
+sendDeckRequest defaultEndpoint $
+  d1 $ setsong "funstu" $ play $ jumpcue 2 # volume 0.5
+
+sendDeckRequest defaultEndpoint $
+  d1 $ setsong "funstu" $ pause $ jumpcue 2 # volume 0.5
+
+sendDeckRequest defaultEndpoint $
+  d1 $ setsong "funstu" $ stop $ jumpcue 2 # volume 0.5
+```
+
+In Pulsar, the live `d1` and `d2` bindings send automatically, so the
+`sendDeckRequest` wrapper is omitted.

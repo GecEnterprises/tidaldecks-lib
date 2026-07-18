@@ -1,0 +1,47 @@
+'name': 'TidalDecks'
+'scopeName': 'source.tidal-decks'
+'fileTypes': [
+  'tidaldecks'
+]
+'patterns': [
+  {
+    'match': '--.*$'
+    'name': 'comment.line.double-dash.tidal-decks'
+  }
+  {
+    'begin': '"'
+    'beginCaptures':
+      '0':
+        'name': 'punctuation.definition.string.begin.tidal-decks'
+    'end': '"'
+    'endCaptures':
+      '0':
+        'name': 'punctuation.definition.string.end.tidal-decks'
+    'name': 'string.quoted.double.tidal-decks'
+    'patterns': [
+      {
+        'match': '\\\\.'
+        'name': 'constant.character.escape.tidal-decks'
+      }
+    ]
+  }
+  {
+    'match': '\\b[0-9]+(?:\\.[0-9]+)?\\b'
+    'name': 'constant.numeric.tidal-decks'
+  }
+  {
+    'match': '\\b(d1|d2)\\b'
+    'name': 'support.function.deck.tidal-decks'
+  }
+  {
+    'match': '\\b(setsong|play|pause|stop|jumpcue|volume)\\b'
+    'name': 'support.function.control.tidal-decks'
+  }
+  {
+    'match': '(#|\\$)'
+    'name': 'keyword.operator.tidal-decks'
+  }
+  {
+    'include': 'source.haskell'
+  }
+]

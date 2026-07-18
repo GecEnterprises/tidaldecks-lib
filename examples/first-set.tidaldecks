@@ -1,0 +1,2 @@
+-- Load by the six-character code shown in Mixxx's Load Code column.
+d1 $ setsong "154u17" $ play $ jumpcue 2 # volume 0.3

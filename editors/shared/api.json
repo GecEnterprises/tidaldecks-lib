@@ -1,0 +1,58 @@
+[
+  {
+    "text": "d1",
+    "type": "function",
+    "signature": "DeckPlan -> IO ()",
+    "description": "Send a plan to deck 1.",
+    "snippet": "d1 $ ${1:plan}"
+  },
+  {
+    "text": "d2",
+    "type": "function",
+    "signature": "DeckPlan -> IO ()",
+    "description": "Send a plan to deck 2.",
+    "snippet": "d2 $ ${1:plan}"
+  },
+  {
+    "text": "setsong",
+    "type": "function",
+    "signature": "Text -> DeckPlan -> DeckPlan",
+    "description": "Select a track by its six-character Load Code.",
+    "snippet": "setsong \"${1:loadcode}\" $ ${2:plan}"
+  },
+  {
+    "text": "play",
+    "type": "function",
+    "signature": "DeckPlan -> DeckPlan",
+    "description": "Ensure the deck is playing.",
+    "snippet": "play $ ${1:plan}"
+  },
+  {
+    "text": "pause",
+    "type": "function",
+    "signature": "DeckPlan -> DeckPlan",
+    "description": "Pause the deck at its current position.",
+    "snippet": "pause $ ${1:plan}"
+  },
+  {
+    "text": "stop",
+    "type": "function",
+    "signature": "DeckPlan -> DeckPlan",
+    "description": "Stop the deck and return to the beginning.",
+    "snippet": "stop $ ${1:plan}"
+  },
+  {
+    "text": "jumpcue",
+    "type": "function",
+    "signature": "Int -> DeckPlan",
+    "description": "Jump to a numbered hotcue if it exists.",
+    "snippet": "jumpcue ${1:1}"
+  },
+  {
+    "text": "volume",
+    "type": "function",
+    "signature": "Float -> DeckPlan",
+    "description": "Set deck volume from 0 to 1.",
+    "snippet": "volume ${1:0.5}"
+  }
+]

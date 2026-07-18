@@ -1,0 +1,51 @@
+cabal-version:      3.0
+name:               tidal-decks
+version:            0.1.0.0
+synopsis:           Tidal-inspired live coding for DJ control
+description:        A small pattern language and OSC client for controlling Mixxx.
+license:            MIT
+license-file:       LICENSE
+author:             Gec Enterprises
+maintainer:         Gec Enterprises
+build-type:         Simple
+extra-doc-files:    README.md
+
+common warnings
+    default-language: GHC2021
+    default-extensions: DerivingStrategies, OverloadedStrings
+    ghc-options:      -Wall -Wcompat -Widentities -Wincomplete-uni-patterns
+
+library
+    import:          warnings
+    exposed-modules:
+        Sound.TidalDecks
+        Sound.TidalDecks.Control
+        Sound.TidalDecks.DeckPlan
+        Sound.TidalDecks.OSC
+        Sound.TidalDecks.Pattern
+    hs-source-dirs:   src
+    build-depends:
+        base >=4.20 && <4.21,
+        binary >=0.8 && <0.9,
+        bytestring >=0.12 && <0.13,
+        network >=3.2 && <3.3,
+        text >=2.1 && <2.2
+
+executable tidal-decks
+    import:          warnings
+    main-is:         Main.hs
+    hs-source-dirs:  app
+    build-depends:
+        base >=4.20 && <4.21,
+        text >=2.1 && <2.2,
+        tidal-decks
+
+test-suite tidal-decks-test
+    import:          warnings
+    type:            exitcode-stdio-1.0
+    main-is:         Main.hs
+    hs-source-dirs:  test
+    build-depends:
+        base >=4.20 && <4.21,
+        bytestring >=0.12 && <0.13,
+        tidal-decks

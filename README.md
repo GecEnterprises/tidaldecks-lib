@@ -1,0 +1,87 @@
+# TidalDecks
+
+TidalDecks is a TidalCycles-inspired live-coding environment for DJ operations.
+Its first backend controls Mixxx through Mixxx's generic OSC controller API.
+
+This repository is intentionally separate from Mixxx. Mixxx owns the generic
+OSC transport; TidalDecks owns musical patterns, client-side errors, and the
+live-coding experience.
+
+## Monorepo layout
+
+```text
+src/, app/, test/       Haskell library, CLI, and tests
+docs/                   Docusaurus documentation
+editors/shared/         Editor-neutral DSL completion metadata
+editors/pulsar/         Pulsar live-coding package
+examples/               `.tidaldecks` live sets
+```
+
+The Haskell package stays at the repository root, so existing Cabal commands
+continue to work. JavaScript editor packages are managed as npm workspaces.
+
+## Development
+
+```shell
+cabal update
+cabal build all
+cabal test all
+cabal repl
+npm test
+```
+
+The first deck-plan expression is:
+
+```haskell
+d1 $ setsong "funstu" $ play $ jumpcue 2 # volume 0.5
+```
+
+It describes one atomic request: resolve `funstu` from Mixxx's in-memory Load
+Code index, load it into deck 1, jump to hotcue 2 if it exists, set volume to
+50%, and play. Send it with:
+
+```haskell
+sendDeckRequest defaultEndpoint $
+    d1 $ setsong "funstu" $ play $ jumpcue 2 # volume 0.5
+```
+
+Use `pause` instead of `play` to pause at the current position, or `stop` to
+stop and return to the beginning:
+
+```haskell
+d1 $ setsong "funstu" $ pause $ jumpcue 2 # volume 0.5
+d1 $ setsong "funstu" $ stop $ jumpcue 2 # volume 0.5
+```
+
+Or from the command line, with OSC enabled on `127.0.0.1:7000`:
+
+```shell
+cabal run tidal-decks -- 1 funstu play 2 0.5
+cabal run tidal-decks -- 1 funstu pause 2 0.5
+cabal run tidal-decks -- 1 funstu stop 2 0.5
+```
+
+These atomic requests require the TidalDecks Mixxx adapter branch. Invalid
+plans are logged by the client and dropped.
+
+The initial pattern API can be explored from `cabal repl`:
+
+```haskell
+import Sound.TidalDecks
+queryArc (steps [Just "play", Nothing, Just "cue", Nothing]) (Arc 0 1)
+```
+
+The documentation site lives in `docs/` and uses Docusaurus.
+
+## Pulsar
+
+Link the development package into Pulsar:
+
+```shell
+pulsar -p link ./editors/pulsar
+```
+
+Open this repository in Pulsar and edit a `.tidaldecks` file. `Shift+Enter` or
+`Ctrl+Enter` evaluates the selection or current line. `Ctrl+Alt+Enter` evaluates
+the current blank-line-separated block. Evaluated code flashes briefly when it
+is sent. See `editors/pulsar/README.md` for all commands.

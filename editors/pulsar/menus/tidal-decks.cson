@@ -1,0 +1,22 @@
+'context-menu':
+  'atom-text-editor[data-grammar="source tidal-decks"]': [
+    {label: 'Evaluate TidalDecks', command: 'tidaldecks:evaluate'}
+    {label: 'Evaluate TidalDecks Block', command: 'tidaldecks:evaluate-block'}
+  ]
+'menu': [
+  {
+    label: 'Packages'
+    submenu: [
+      {
+        label: 'TidalDecks'
+        submenu: [
+          {label: 'Evaluate', command: 'tidaldecks:evaluate'}
+          {label: 'Evaluate Block', command: 'tidaldecks:evaluate-block'}
+          {label: 'Evaluate File', command: 'tidaldecks:evaluate-file'}
+          {label: 'Toggle Console', command: 'tidaldecks:toggle-console'}
+          {label: 'Restart REPL', command: 'tidaldecks:restart-repl'}
+        ]
+      }
+    ]
+  }
+]

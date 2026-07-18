@@ -1,0 +1,9 @@
+dist-newstyle/
+.direnv/
+.envrc
+docs/node_modules/
+docs/build/
+docs/.docusaurus/
+node_modules/
+npm-debug.log*
+*.local

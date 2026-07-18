@@ -1,0 +1,9 @@
+"atom-text-editor[data-grammar='source tidal-decks']":
+  'shift-enter': 'tidaldecks:evaluate'
+  'ctrl-enter': 'tidaldecks:evaluate'
+  'ctrl-alt-enter': 'tidaldecks:evaluate-block'
+  'ctrl-alt-shift-enter': 'tidaldecks:evaluate-file'
+
+".platform-darwin atom-text-editor[data-grammar='source tidal-decks']":
+  'cmd-enter': 'tidaldecks:evaluate'
+  'cmd-alt-enter': 'tidaldecks:evaluate-block'

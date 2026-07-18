@@ -1,0 +1,87 @@
+module Main (main) where
+
+import Control.Monad (unless)
+import Data.ByteString qualified as ByteString
+import Sound.TidalDecks
+import Sound.TidalDecks.Control qualified as Control
+
+main :: IO ()
+main = do
+    testSteps
+    testFast
+    testOscEncoding
+    testDeckExpression
+    testInvalidLoadCode
+    testTransportCommands
+    testPartialDeckExpressions
+    putStrLn "All TidalDecks tests passed"
+
+testSteps :: IO ()
+testSteps = do
+    let events = queryArc (steps [Just 'x', Nothing, Just 'y', Nothing]) (Arc 0 1)
+    assertEqual "step values" ['x', 'y'] (map eventValue events)
+    assertEqual "step arcs" [Arc 0 (1 / 4), Arc (1 / 2) (3 / 4)] (map eventArc events)
+
+testFast :: IO ()
+testFast = do
+    let events = queryArc (fast 2 (atom 'x')) (Arc 0 1)
+    assertEqual "fast repeats" [Arc 0 (1 / 2), Arc (1 / 2) 1] (map eventArc events)
+
+testOscEncoding :: IO ()
+testOscEncoding = do
+    let packet = encodeControlMessage (Control.play Deck1 True)
+    assertEqual "OSC packet alignment" 0 (ByteString.length packet `mod` 4)
+    assertEqual "OSC address prefix"
+        (ByteString.pack [47, 109, 105, 120, 120, 120])
+        (ByteString.take 6 packet)
+
+testDeckExpression :: IO ()
+testDeckExpression = do
+    let request = d1 $ setsong "funstu" $ play $ jumpcue 2 # volume 0.5
+    case encodeDeckRequest request of
+        Left problem -> error (show problem)
+        Right packet -> do
+            assertEqual "deck request alignment" 0 (ByteString.length packet `mod` 4)
+            assertEqual "deck request includes Load Code"
+                True
+                (ByteString.pack [102, 117, 110, 115, 116, 117] `ByteString.isInfixOf` packet)
+
+testInvalidLoadCode :: IO ()
+testInvalidLoadCode =
+    case encodeDeckRequest (d1 $ setsong "Fun Stuff" $ play $ jumpcue 2 # volume 0.5) of
+        Left _ -> pure ()
+        Right _ -> error "invalid Load Code was accepted"
+
+testTransportCommands :: IO ()
+testTransportCommands = do
+    assertTransport "play" play [0, 0, 0, 1]
+    assertTransport "pause" pause [0, 0, 0, 0]
+    assertTransport "stop" stop [255, 255, 255, 255]
+  where
+    assertTransport label command bytes =
+        case encodeDeckRequest
+            (d1 $ setsong "funstu" $ command $ jumpcue 2 # volume 0.5) of
+            Left problem -> error (show problem)
+            Right packet ->
+                assertEqual (label <> " transport encoding")
+                    True
+                    (ByteString.pack (bytes <> [0, 0, 0, 2])
+                        `ByteString.isSuffixOf` packet)
+
+testPartialDeckExpressions :: IO ()
+testPartialDeckExpressions = do
+    assertEncodes "jumpcue only" (d1 $ jumpcue 2)
+    assertEncodes "play only" (d1 $ play $ volume 0.5)
+    assertEncodes "volume only" (d2 $ volume 0.25)
+  where
+    assertEncodes label request =
+        case encodeDeckRequest request of
+            Left problem -> error (label <> " was rejected: " <> show problem)
+            Right packet ->
+                assertEqual (label <> " packet alignment")
+                    0
+                    (ByteString.length packet `mod` 4)
+
+assertEqual :: (Eq a, Show a) => String -> a -> a -> IO ()
+assertEqual label expected actual =
+    unless (expected == actual) $ error $ label <> ": expected " <> show expected <> ", got " <> show actual

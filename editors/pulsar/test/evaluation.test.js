@@ -1,0 +1,33 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const test = require('node:test');
+const {currentLine, fileBlocks, ghciInput} = require('../lib/evaluation');
+const {findProjectPath} = require('../lib/repl');
+
+test('wraps multiline expressions for GHCi', () => {
+  assert.equal(ghciInput('d1 $\n  volume 0.5'), ':\u007b\nd1 $\n  volume 0.5\n:}\n');
+});
+
+test('splits a livecoding file on blank lines', () => {
+  assert.deepEqual(fileBlocks('d1 $ volume 0.5\n\nd2 $ volume 0.7\n'), [
+    'd1 $ volume 0.5',
+    'd2 $ volume 0.7',
+  ]);
+});
+
+test('finds a TidalDecks Cabal project', () => {
+  assert.equal(findProjectPath('', [process.cwd(), '../..']), '../..');
+});
+
+test('returns the current line and its flash range', () => {
+  const editor = {
+    getSelectedText: () => '',
+    getCursorBufferPosition: () => ({row: 2}),
+    lineTextForBufferRow: () => 'd1 $ volume 0.5',
+  };
+  assert.deepEqual(currentLine(editor), {
+    source: 'd1 $ volume 0.5',
+    range: [[2, 0], [2, 15]],
+  });
+});

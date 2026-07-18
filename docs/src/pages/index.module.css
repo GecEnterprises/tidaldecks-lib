@@ -1,0 +1,14 @@
+.main {
+  padding: 4rem 0;
+}
+
+.main p {
+  font-size: 1.1rem;
+  max-width: 42rem;
+}
+
+.links {
+  display: flex;
+  gap: 1.25rem;
+  margin-top: 2rem;
+}

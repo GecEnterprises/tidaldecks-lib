@@ -1,0 +1,11 @@
+{
+  "name": "tidaldecks-monorepo",
+  "private": true,
+  "workspaces": [
+    "editors/*"
+  ],
+  "scripts": {
+    "test": "npm run test:pulsar",
+    "test:pulsar": "npm --workspace tidaldecks test"
+  }
+}
