@@ -14,6 +14,7 @@ unmentioned deck state.
 - [Setlists and handoffs](setlists.md)
 - [Conflict matrix](conflict-matrix.md)
 - [Runtime and protocol boundaries](runtime-boundaries.md)
+- [Atomic primitive implementation phases](primitive-phases.md)
 - [Open questions](open-questions.md)
 
 When a new feature is proposed, first classify it as desired state, an immediate
