@@ -9,6 +9,7 @@ module Sound.TidalDecks.DeckPlan
     , TransportCommand
     , ValidatedDeckRequest (..)
     , (#)
+    , beatjump
     , d1
     , d2
     , jumpcue
@@ -60,6 +61,7 @@ data DesiredValue
 
 data DeckAction
     = JumpCue Int
+    | BeatJump Float
     | LoopIn
     | LoopOut
     | LoopExit
@@ -114,6 +116,9 @@ stop = transportCommand Stop
 
 jumpcue :: Int -> DeckPlan
 jumpcue cue = emptyPlan{planActions = [JumpCue cue]}
+
+beatjump :: Float -> DeckPlan
+beatjump beats = emptyPlan{planActions = [BeatJump beats]}
 
 volume :: Float -> DeckPlan
 volume = desired VolumeKey . FloatValue
@@ -174,5 +179,8 @@ validateDeckRequest DeckRequest{requestDeck = deck, requestPlan = plan} = do
     validateAction (JumpCue cue)
         | cue >= 1 = Right ()
         | otherwise = Left "jumpcue must be at least 1"
+    validateAction (BeatJump beats)
+        | abs beats >= 1 / 32 && abs beats <= 512 = Right ()
+        | otherwise = Left "beatjump must be between -512 and -1/32 or between 1/32 and 512"
     validateAction _ = Right ()
     validCodeCharacter character = isAsciiLower character || isDigit character

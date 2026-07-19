@@ -80,6 +80,16 @@ active. It does not behave like Mixxx's loop toggle.
 `loopexit` exits only, while `looprecall` jumps back to and activates the saved
 loop only when it is inactive. `reloop` exposes Mixxx's toggle behavior.
 
+Beat jumps are signed ordered actions:
+
+```haskell
+d1 $ beatjump 4
+d1 $ beatjump (-8)
+```
+
+When the playhead is inside an active loop, Mixxx moves the loop by the
+requested beat count instead of moving only the playhead.
+
 Or from the command line, with OSC enabled on `127.0.0.1:7000`:
 
 ```shell

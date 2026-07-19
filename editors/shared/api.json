@@ -56,6 +56,13 @@
     "snippet": "volume ${1:0.5}"
   },
   {
+    "text": "beatjump",
+    "type": "function",
+    "signature": "Float -> DeckPlan",
+    "description": "Jump by signed beats; negative values jump backward.",
+    "snippet": "beatjump ${1:4}"
+  },
+  {
     "text": "loopbeats",
     "type": "function",
     "signature": "Float -> DeckPlan",

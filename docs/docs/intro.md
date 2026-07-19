@@ -72,6 +72,15 @@ repeated. Manual loop operations are actions and retain composition order.
 `loopexit` and `looprecall` are one-direction actions; `reloop` is the explicit
 toggle form.
 
+Beat jumps use a positive or negative beat count:
+
+```haskell
+sendDeckRequest defaultEndpoint $ d1 $ beatjump 4
+sendDeckRequest defaultEndpoint $ d1 $ beatjump (-8)
+```
+
+Inside an active loop, the same operation moves the loop by that many beats.
+
 Invalid plans raise a client error before OSC is sent. Pulsar displays the
 validation message both as a notification and in the TidalDecks console.
 

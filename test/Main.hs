@@ -101,6 +101,7 @@ testCompositionAndLoops = do
                 # loopbeats 4
                 # loop on
                 # jumpcue 2
+                # beatjump (-4)
                 # loopin
                 # loopout
                 # loopexit
@@ -117,7 +118,7 @@ testCompositionAndLoops = do
         (Just (SwitchValue on))
         (lookup LoopEnabledKey (validatedDesired valid))
     assertEqual "ordered actions"
-        [JumpCue 2, LoopIn, LoopOut, LoopExit, LoopRecall, Reloop, LoopHalve, LoopDouble]
+        [JumpCue 2, BeatJump (-4), LoopIn, LoopOut, LoopExit, LoopRecall, Reloop, LoopHalve, LoopDouble]
         (validatedActions valid)
     case encodeDeckRequest request of
         Left problem -> error (show problem)
@@ -126,6 +127,11 @@ testCompositionAndLoops = do
                 (packetContains "/mixxx/tidal-decks/v2/deck/apply" packet)
             assertEqual "loop operation encoded" True
                 (packetContains "loop.beats" packet)
+            assertEqual "beatjump operation encoded" True
+                (packetContains "beatjump" packet)
+    case validateDeckRequest (d1 $ beatjump 0) of
+        Left _ -> pure ()
+        Right _ -> error "zero beatjump was accepted"
   where
     packetContains text packet =
         ByteString.pack (map (fromIntegral . fromEnum) text)

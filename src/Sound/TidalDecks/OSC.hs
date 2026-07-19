@@ -107,6 +107,7 @@ desiredOperation _ = error "validated desired operation has mismatched type"
 
 actionOperation :: DeckAction -> (Text, OperationValue)
 actionOperation (JumpCue cue) = ("hotcue.goto", IntOperation (fromIntegral cue))
+actionOperation (BeatJump beats) = ("beatjump", FloatOperation beats)
 actionOperation LoopIn = ("loop.in", IntOperation 1)
 actionOperation LoopOut = ("loop.out", IntOperation 1)
 actionOperation LoopExit = ("loop.exit", IntOperation 1)
