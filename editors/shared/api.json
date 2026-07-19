@@ -54,5 +54,68 @@
     "signature": "Float -> DeckPlan",
     "description": "Set deck volume from 0 to 1.",
     "snippet": "volume ${1:0.5}"
+  },
+  {
+    "text": "loopbeats",
+    "type": "function",
+    "signature": "Float -> DeckPlan",
+    "description": "Ensure a beat loop of the requested length is active.",
+    "snippet": "loopbeats ${1:4}"
+  },
+  {
+    "text": "loop",
+    "type": "function",
+    "signature": "Switch -> DeckPlan",
+    "description": "Ensure an existing loop is on or off without toggling it.",
+    "snippet": "loop ${1:on}"
+  },
+  {
+    "text": "loopin",
+    "type": "function",
+    "signature": "DeckPlan",
+    "description": "Set the manual loop-in point.",
+    "snippet": "loopin"
+  },
+  {
+    "text": "loopout",
+    "type": "function",
+    "signature": "DeckPlan",
+    "description": "Set the manual loop-out point.",
+    "snippet": "loopout"
+  },
+  {
+    "text": "reloop",
+    "type": "function",
+    "signature": "DeckPlan",
+    "description": "Run Mixxx's ordered reloop action.",
+    "snippet": "reloop"
+  },
+  {
+    "text": "loopexit",
+    "type": "function",
+    "signature": "DeckPlan",
+    "description": "Exit an active loop without toggling an inactive loop on.",
+    "snippet": "loopexit"
+  },
+  {
+    "text": "looprecall",
+    "type": "function",
+    "signature": "DeckPlan",
+    "description": "Jump to and activate the saved loop only when looping is inactive.",
+    "snippet": "looprecall"
+  },
+  {
+    "text": "loophalve",
+    "type": "function",
+    "signature": "DeckPlan",
+    "description": "Halve the current loop length.",
+    "snippet": "loophalve"
+  },
+  {
+    "text": "loopdouble",
+    "type": "function",
+    "signature": "DeckPlan",
+    "description": "Double the current loop length.",
+    "snippet": "loopdouble"
   }
 ]

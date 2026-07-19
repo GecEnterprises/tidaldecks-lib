@@ -34,7 +34,7 @@
     'name': 'support.function.deck.tidal-decks'
   }
   {
-    'match': '\\b(setsong|play|pause|stop|jumpcue|volume)\\b'
+    'match': '\\b(setsong|play|pause|stop|jumpcue|volume|loop|loopbeats|loopin|loopout|loopexit|looprecall|reloop|loophalve|loopdouble|on|off)\\b'
     'name': 'support.function.control.tidal-decks'
   }
   {

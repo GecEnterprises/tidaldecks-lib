@@ -62,6 +62,24 @@ d1 $ pause
 d1 $ stop
 ```
 
+Loop state is idempotent, while manual loop controls remain ordered actions:
+
+```haskell
+d1 $ loopbeats 4
+d1 $ loop off
+d1 $ loopin # loopout
+d1 $ loopexit
+d1 $ looprecall
+d1 $ loophalve
+d1 $ loopdouble
+d1 $ reloop
+```
+
+Sending `loopbeats 4` again while the four-beat loop is active leaves it
+active. It does not behave like Mixxx's loop toggle.
+`loopexit` exits only, while `looprecall` jumps back to and activates the saved
+loop only when it is inactive. `reloop` exposes Mixxx's toggle behavior.
+
 Or from the command line, with OSC enabled on `127.0.0.1:7000`:
 
 ```shell

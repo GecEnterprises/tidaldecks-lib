@@ -16,6 +16,7 @@ main = do
     testInvalidLoadCode
     testTransportCommands
     testPartialDeckExpressions
+    testCompositionAndLoops
     testInvalidSendRaisesError
     putStrLn "All TidalDecks tests passed"
 
@@ -57,19 +58,18 @@ testInvalidLoadCode =
 
 testTransportCommands :: IO ()
 testTransportCommands = do
-    assertTransport "play" play [0, 0, 0, 1]
-    assertTransport "pause" pause [0, 0, 0, 0]
-    assertTransport "stop" stop [255, 255, 255, 255]
+    assertTransport "play" play Play
+    assertTransport "pause" pause Pause
+    assertTransport "stop" stop Stop
   where
-    assertTransport label command bytes =
-        case encodeDeckRequest
+    assertTransport label command expected =
+        case validateDeckRequest
             (d1 $ setsong "funstu" $ command $ jumpcue 2 # volume 0.5) of
             Left problem -> error (show problem)
-            Right packet ->
-                assertEqual (label <> " transport encoding")
-                    True
-                    (ByteString.pack (bytes <> [0, 0, 0, 2])
-                        `ByteString.isSuffixOf` packet)
+            Right valid ->
+                assertEqual (label <> " transport")
+                    (Just (TransportValue expected))
+                    (lookup TransportKey (validatedDesired valid))
 
 testPartialDeckExpressions :: IO ()
 testPartialDeckExpressions = do
@@ -91,8 +91,45 @@ testPartialDeckExpressions = do
             Left problem -> error (label <> " was rejected: " <> show problem)
             Right valid ->
                 assertEqual (label <> " transport")
-                    (Just expected)
-                    (validatedTransport valid)
+                    (Just (TransportValue expected))
+                    (lookup TransportKey (validatedDesired valid))
+
+testCompositionAndLoops :: IO ()
+testCompositionAndLoops = do
+    let request = d1 $
+            volume 0.2
+                # loopbeats 4
+                # loop on
+                # jumpcue 2
+                # loopin
+                # loopout
+                # loopexit
+                # looprecall
+                # reloop
+                # loophalve
+                # loopdouble
+                # volume 0.8
+    valid <- either (error . show) pure (validateDeckRequest request)
+    assertEqual "right-biased volume"
+        (Just (FloatValue 0.8))
+        (lookup VolumeKey (validatedDesired valid))
+    assertEqual "loop enabled"
+        (Just (SwitchValue on))
+        (lookup LoopEnabledKey (validatedDesired valid))
+    assertEqual "ordered actions"
+        [JumpCue 2, LoopIn, LoopOut, LoopExit, LoopRecall, Reloop, LoopHalve, LoopDouble]
+        (validatedActions valid)
+    case encodeDeckRequest request of
+        Left problem -> error (show problem)
+        Right packet -> do
+            assertEqual "V2 request address" True
+                (packetContains "/mixxx/tidal-decks/v2/deck/apply" packet)
+            assertEqual "loop operation encoded" True
+                (packetContains "loop.beats" packet)
+  where
+    packetContains text packet =
+        ByteString.pack (map (fromIntegral . fromEnum) text)
+            `ByteString.isInfixOf` packet
 
 testInvalidSendRaisesError :: IO ()
 testInvalidSendRaisesError = do

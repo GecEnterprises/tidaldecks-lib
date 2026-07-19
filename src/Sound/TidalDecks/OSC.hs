@@ -13,6 +13,7 @@ import Data.ByteString (ByteString)
 import Data.ByteString qualified as ByteString
 import Data.ByteString.Lazy qualified as LazyByteString
 import Data.Int (Int32)
+import Data.IORef (IORef, atomicModifyIORef', newIORef)
 import Data.Text (Text)
 import Data.Text qualified as TextValue
 import Data.Text.Encoding qualified as Text
@@ -27,9 +28,13 @@ import Network.Socket
     , socket
     )
 import Network.Socket.ByteString qualified as Socket
+import System.IO.Unsafe (unsafePerformIO)
 import Sound.TidalDecks.Control (ControlMessage (..))
 import Sound.TidalDecks.DeckPlan
-    ( DeckRequest
+    ( DeckAction (..)
+    , DeckRequest
+    , DesiredKey (..)
+    , DesiredValue (..)
     , Transport (..)
     , ValidatedDeckRequest (..)
     , validateDeckRequest
@@ -62,17 +67,53 @@ sendControlMessage :: Endpoint -> ControlMessage -> IO ()
 sendControlMessage endpoint = sendPacket endpoint . encodeControlMessage
 
 encodeDeckRequest :: DeckRequest -> Either Text ByteString
-encodeDeckRequest request = do
+encodeDeckRequest = encodeDeckRequestWithId 0
+
+encodeDeckRequestWithId :: Int32 -> DeckRequest -> Either Text ByteString
+encodeDeckRequestWithId requestId request = do
     valid <- validateDeckRequest request
     let deckNumber = fromIntegral (fromEnum (validatedDeck valid) + 1)
+        operations =
+            map desiredOperation (validatedDesired valid)
+                <> map actionOperation (validatedActions valid)
     pure $ LazyByteString.toStrict $ runPut $ do
-        putOscString "/mixxx/tidal-decks/v1/deck/apply"
-        putOscString ",isfii"
+        putOscString "/mixxx/tidal-decks/v2/deck/apply"
+        putOscString (",ii" <> foldMap operationTags operations)
+        putInt32be requestId
         putInt32be deckNumber
-        putOscString (maybe "" id (validatedLoadCode valid))
-        putFloatbe (maybe (-1) id (validatedVolume valid))
-        putInt32be (maybe 2 transportValue (validatedTransport valid))
-        putInt32be (maybe 0 fromIntegral (validatedCue valid))
+        mapM_ putOperation operations
+
+data OperationValue = StringOperation Text | FloatOperation Float | IntOperation Int32
+
+operationTags :: (Text, OperationValue) -> Text
+operationTags (_, value) = "s" <> case value of
+    StringOperation _ -> "s"
+    FloatOperation _ -> "f"
+    IntOperation _ -> "i"
+
+putOperation :: (Text, OperationValue) -> Put
+putOperation (name, value) = putOscString name >> case value of
+    StringOperation text -> putOscString text
+    FloatOperation number -> putFloatbe number
+    IntOperation number -> putInt32be number
+
+desiredOperation :: (DesiredKey, DesiredValue) -> (Text, OperationValue)
+desiredOperation (LoadCodeKey, TextValue code) = ("load", StringOperation code)
+desiredOperation (TransportKey, TransportValue value) = ("transport", IntOperation (transportValue value))
+desiredOperation (VolumeKey, FloatValue value) = ("volume", FloatOperation value)
+desiredOperation (LoopEnabledKey, SwitchValue value) = ("loop.enabled", IntOperation (fromIntegral (fromEnum value)))
+desiredOperation (LoopBeatsKey, FloatValue value) = ("loop.beats", FloatOperation value)
+desiredOperation _ = error "validated desired operation has mismatched type"
+
+actionOperation :: DeckAction -> (Text, OperationValue)
+actionOperation (JumpCue cue) = ("hotcue.goto", IntOperation (fromIntegral cue))
+actionOperation LoopIn = ("loop.in", IntOperation 1)
+actionOperation LoopOut = ("loop.out", IntOperation 1)
+actionOperation LoopExit = ("loop.exit", IntOperation 1)
+actionOperation LoopRecall = ("loop.recall", IntOperation 1)
+actionOperation Reloop = ("loop.reloop", IntOperation 1)
+actionOperation LoopHalve = ("loop.halve", IntOperation 1)
+actionOperation LoopDouble = ("loop.double", IntOperation 1)
 
 transportValue :: Transport -> Int32
 transportValue Stop = -1
@@ -80,12 +121,22 @@ transportValue Pause = 0
 transportValue Play = 1
 
 sendDeckRequest :: Endpoint -> DeckRequest -> IO ()
-sendDeckRequest endpoint request =
-    case encodeDeckRequest request of
+sendDeckRequest endpoint request = do
+    requestId <- nextRequestId
+    case encodeDeckRequestWithId requestId request of
         Left problem ->
             ioError $ userError $
                 "TidalDecks: invalid request: " <> TextValue.unpack problem
         Right packet -> sendPacket endpoint packet
+
+{-# NOINLINE requestCounter #-}
+requestCounter :: IORef Int32
+requestCounter = unsafePerformIO (newIORef 0)
+
+nextRequestId :: IO Int32
+nextRequestId = atomicModifyIORef' requestCounter $ \current ->
+    let next = if current == maxBound then 1 else current + 1
+     in (next, next)
 
 sendPacket :: Endpoint -> ByteString -> IO ()
 sendPacket endpoint packet = do

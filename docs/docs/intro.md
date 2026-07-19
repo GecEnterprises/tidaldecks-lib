@@ -54,6 +54,24 @@ sendDeckRequest defaultEndpoint $ d1 $ pause
 sendDeckRequest defaultEndpoint $ d1 $ stop
 ```
 
+Loop requests may also be sent alone or composed with other deck state:
+
+```haskell
+sendDeckRequest defaultEndpoint $ d1 $ loopbeats 4
+sendDeckRequest defaultEndpoint $ d1 $ loop off
+sendDeckRequest defaultEndpoint $ d1 $ loopin # loopout
+sendDeckRequest defaultEndpoint $ d1 $ loopexit
+sendDeckRequest defaultEndpoint $ d1 $ looprecall
+sendDeckRequest defaultEndpoint $ d1 $ loophalve
+sendDeckRequest defaultEndpoint $ d1 $ loopdouble
+sendDeckRequest defaultEndpoint $ d1 $ reloop
+```
+
+`loopbeats` and `loop on`/`off` are desired state and do not toggle when
+repeated. Manual loop operations are actions and retain composition order.
+`loopexit` and `looprecall` are one-direction actions; `reloop` is the explicit
+toggle form.
+
 Invalid plans raise a client error before OSC is sent. Pulsar displays the
 validation message both as a notification and in the TidalDecks console.
 

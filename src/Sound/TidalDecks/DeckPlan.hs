@@ -1,6 +1,10 @@
 module Sound.TidalDecks.DeckPlan
-    ( DeckPlan
+    ( DeckAction (..)
+    , DeckPlan
     , DeckRequest (..)
+    , DesiredKey (..)
+    , DesiredValue (..)
+    , Switch
     , Transport (..)
     , TransportCommand
     , ValidatedDeckRequest (..)
@@ -8,8 +12,19 @@ module Sound.TidalDecks.DeckPlan
     , d1
     , d2
     , jumpcue
+    , loop
+    , loopbeats
+    , loopdouble
+    , loopexit
+    , loophalve
+    , loopin
+    , loopout
+    , looprecall
+    , off
+    , on
     , pause
     , play
+    , reloop
     , setsong
     , stop
     , validateDeckRequest
@@ -17,6 +32,8 @@ module Sound.TidalDecks.DeckPlan
     ) where
 
 import Data.Char (isAsciiLower, isDigit)
+import Data.Map.Strict (Map)
+import Data.Map.Strict qualified as Map
 import Data.Text (Text)
 import Data.Text qualified as Text
 import Sound.TidalDecks.Control (Deck (..))
@@ -24,11 +41,37 @@ import Sound.TidalDecks.Control (Deck (..))
 data Transport = Stop | Pause | Play
     deriving stock (Bounded, Enum, Eq, Ord, Show)
 
+data Switch = Off | On
+    deriving stock (Bounded, Enum, Eq, Ord, Show)
+
+on, off :: Switch
+on = On
+off = Off
+
+data DesiredKey = LoadCodeKey | TransportKey | VolumeKey | LoopEnabledKey | LoopBeatsKey
+    deriving stock (Eq, Ord, Show)
+
+data DesiredValue
+    = TextValue Text
+    | TransportValue Transport
+    | FloatValue Float
+    | SwitchValue Switch
+    deriving stock (Eq, Show)
+
+data DeckAction
+    = JumpCue Int
+    | LoopIn
+    | LoopOut
+    | LoopExit
+    | LoopRecall
+    | Reloop
+    | LoopHalve
+    | LoopDouble
+    deriving stock (Eq, Show)
+
 data DeckPlan = DeckPlan
-    { planLoadCode :: Maybe Text
-    , planTransport :: Maybe Transport
-    , planCue :: Maybe Int
-    , planVolume :: Maybe Float
+    { planDesired :: Map DesiredKey DesiredValue
+    , planActions :: [DeckAction]
     }
     deriving stock (Eq, Show)
 
@@ -40,85 +83,96 @@ data DeckRequest = DeckRequest
 
 data ValidatedDeckRequest = ValidatedDeckRequest
     { validatedDeck :: Deck
-    , validatedLoadCode :: Maybe Text
-    , validatedTransport :: Maybe Transport
-    , validatedCue :: Maybe Int
-    , validatedVolume :: Maybe Float
+    , validatedDesired :: [(DesiredKey, DesiredValue)]
+    , validatedActions :: [DeckAction]
     }
     deriving stock (Eq, Show)
 
 emptyPlan :: DeckPlan
-emptyPlan = DeckPlan Nothing Nothing Nothing Nothing
+emptyPlan = DeckPlan Map.empty []
+
+desired :: DesiredKey -> DesiredValue -> DeckPlan
+desired key value = emptyPlan{planDesired = Map.singleton key value}
 
 setsong :: Text -> DeckPlan -> DeckPlan
-setsong code plan = plan{planLoadCode = Just code}
+setsong code plan = plan{planDesired = Map.insert LoadCodeKey (TextValue code) (planDesired plan)}
 
 class TransportCommand command where
     transportCommand :: Transport -> command
 
 instance TransportCommand DeckPlan where
-    transportCommand command = emptyPlan{planTransport = Just command}
+    transportCommand command = desired TransportKey (TransportValue command)
 
 instance TransportCommand (DeckPlan -> DeckPlan) where
-    transportCommand command plan = plan{planTransport = Just command}
+    transportCommand command plan =
+        plan{planDesired = Map.insert TransportKey (TransportValue command) (planDesired plan)}
 
-play :: TransportCommand command => command
+play, pause, stop :: TransportCommand command => command
 play = transportCommand Play
-
-pause :: TransportCommand command => command
 pause = transportCommand Pause
-
-stop :: TransportCommand command => command
 stop = transportCommand Stop
 
 jumpcue :: Int -> DeckPlan
-jumpcue cue = emptyPlan{planCue = Just cue}
+jumpcue cue = emptyPlan{planActions = [JumpCue cue]}
 
 volume :: Float -> DeckPlan
-volume level = emptyPlan{planVolume = Just level}
+volume = desired VolumeKey . FloatValue
+
+loop :: Switch -> DeckPlan
+loop = desired LoopEnabledKey . SwitchValue
+
+loopbeats :: Float -> DeckPlan
+loopbeats = desired LoopBeatsKey . FloatValue
+
+loopin, loopout, loopexit, looprecall, reloop, loophalve, loopdouble :: DeckPlan
+loopin = action LoopIn
+loopout = action LoopOut
+loopexit = action LoopExit
+looprecall = action LoopRecall
+reloop = action Reloop
+loophalve = action LoopHalve
+loopdouble = action LoopDouble
+
+action :: DeckAction -> DeckPlan
+action operation = emptyPlan{planActions = [operation]}
 
 infixr 1 #
 
 (#) :: DeckPlan -> DeckPlan -> DeckPlan
 left # right =
     DeckPlan
-        { planLoadCode = planLoadCode right <|> planLoadCode left
-        , planTransport = planTransport right <|> planTransport left
-        , planCue = planCue right <|> planCue left
-        , planVolume = planVolume right <|> planVolume left
+        { planDesired = Map.union (planDesired right) (planDesired left)
+        , planActions = planActions left <> planActions right
         }
-  where
-    Nothing <|> fallback = fallback
-    value <|> _ = value
 
-d1 :: DeckPlan -> DeckRequest
+d1, d2 :: DeckPlan -> DeckRequest
 d1 = DeckRequest Deck1
-
-d2 :: DeckPlan -> DeckRequest
 d2 = DeckRequest Deck2
 
 validateDeckRequest :: DeckRequest -> Either Text ValidatedDeckRequest
 validateDeckRequest DeckRequest{requestDeck = deck, requestPlan = plan} = do
-    if allAbsent
+    if Map.null (planDesired plan) && null (planActions plan)
         then Left "at least one deck operation is required"
         else pure ()
-    code <- traverse validateCode (planLoadCode plan)
-    level <- traverse validateVolume (planVolume plan)
-    cue <- traverse validateCue (planCue plan)
-    pure $ ValidatedDeckRequest deck code (planTransport plan) cue level
+    traverse_ validateDesired (Map.toAscList (planDesired plan))
+    traverse_ validateAction (planActions plan)
+    pure $ ValidatedDeckRequest deck (Map.toAscList (planDesired plan)) (planActions plan)
   where
-    allAbsent =
-        planLoadCode plan == Nothing
-            && planTransport plan == Nothing
-            && planCue plan == Nothing
-            && planVolume plan == Nothing
-    validCodeCharacter character = isAsciiLower character || isDigit character
-    validateCode code
-        | Text.length code == 6 && Text.all validCodeCharacter code = Right code
+    traverse_ check = foldr ((>>) . check) (Right ())
+    validateDesired (LoadCodeKey, TextValue code)
+        | Text.length code == 6 && Text.all validCodeCharacter code = Right ()
         | otherwise = Left "Load Code must be exactly six lowercase ASCII letters or digits"
-    validateVolume level
-        | level >= 0 && level <= 1 = Right level
+    validateDesired (TransportKey, TransportValue _) = Right ()
+    validateDesired (VolumeKey, FloatValue level)
+        | level >= 0 && level <= 1 = Right ()
         | otherwise = Left "volume must be between 0 and 1"
-    validateCue cue
-        | cue >= 1 = Right cue
+    validateDesired (LoopEnabledKey, SwitchValue _) = Right ()
+    validateDesired (LoopBeatsKey, FloatValue beats)
+        | beats > 0 && beats <= 512 = Right ()
+        | otherwise = Left "loopbeats must be greater than 0 and at most 512"
+    validateDesired _ = Left "invalid value type for desired deck state"
+    validateAction (JumpCue cue)
+        | cue >= 1 = Right ()
         | otherwise = Left "jumpcue must be at least 1"
+    validateAction _ = Right ()
+    validCodeCharacter character = isAsciiLower character || isDigit character
