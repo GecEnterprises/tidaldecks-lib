@@ -14,3 +14,7 @@ Validate a production build with:
 npm run typecheck
 npm run build
 ```
+
+Design work that is not yet a user-facing or implemented API lives in
+[`internal/`](internal/README.md). Keep speculative semantics there until the
+runtime and protocol support have been validated.
