@@ -5,14 +5,19 @@ module Sound.TidalDecks.DeckPlan
     , DesiredKey (..)
     , DesiredValue (..)
     , Switch
+    , SyncTarget (..)
     , Transport (..)
     , TransportCommand
     , ValidatedDeckRequest (..)
     , (#)
     , beatjump
+    , beatsync
+    , bpm
     , d1
     , d2
     , jumpcue
+    , high
+    , highkill
     , loop
     , loopbeats
     , loopdouble
@@ -21,13 +26,22 @@ module Sound.TidalDecks.DeckPlan
     , loopin
     , loopout
     , looprecall
+    , leader
+    , low
+    , lowkill
     , off
     , on
     , pause
     , play
+    , phasesync
+    , mid
+    , midkill
     , reloop
     , setsong
     , stop
+    , speed
+    , sync
+    , temposync
     , validateDeckRequest
     , volume
     ) where
@@ -49,7 +63,37 @@ on, off :: Switch
 on = On
 off = Off
 
-data DesiredKey = LoadCodeKey | TransportKey | VolumeKey | LoopEnabledKey | LoopBeatsKey
+data SyncTarget = FollowSwitch Switch | Lead
+    deriving stock (Eq, Ord, Show)
+
+class SyncTargetValue value where
+    toSyncTarget :: value -> SyncTarget
+
+instance SyncTargetValue Switch where
+    toSyncTarget = FollowSwitch
+
+data Leader = Leader
+
+instance SyncTargetValue Leader where
+    toSyncTarget _ = Lead
+
+leader :: Leader
+leader = Leader
+
+data DesiredKey
+    = LoadCodeKey
+    | TransportKey
+    | VolumeKey
+    | LoopEnabledKey
+    | LoopBeatsKey
+    | TempoKey
+    | SyncKey
+    | LowEqKey
+    | MidEqKey
+    | HighEqKey
+    | LowKillKey
+    | MidKillKey
+    | HighKillKey
     deriving stock (Eq, Ord, Show)
 
 data DesiredValue
@@ -57,11 +101,17 @@ data DesiredValue
     | TransportValue Transport
     | FloatValue Float
     | SwitchValue Switch
+    | BpmValue Float
+    | SpeedValue Float
+    | SyncValue SyncTarget
     deriving stock (Eq, Show)
 
 data DeckAction
     = JumpCue Int
     | BeatJump Float
+    | BeatSync
+    | PhaseSync
+    | TempoSync
     | LoopIn
     | LoopOut
     | LoopExit
@@ -120,8 +170,32 @@ jumpcue cue = emptyPlan{planActions = [JumpCue cue]}
 beatjump :: Float -> DeckPlan
 beatjump beats = emptyPlan{planActions = [BeatJump beats]}
 
+bpm :: Float -> DeckPlan
+bpm = desired TempoKey . BpmValue
+
+speed :: Float -> DeckPlan
+speed = desired TempoKey . SpeedValue
+
+sync :: SyncTargetValue value => value -> DeckPlan
+sync = desired SyncKey . SyncValue . toSyncTarget
+
+beatsync, phasesync, temposync :: DeckPlan
+beatsync = action BeatSync
+phasesync = action PhaseSync
+temposync = action TempoSync
+
 volume :: Float -> DeckPlan
 volume = desired VolumeKey . FloatValue
+
+low, mid, high :: Float -> DeckPlan
+low = desired LowEqKey . FloatValue
+mid = desired MidEqKey . FloatValue
+high = desired HighEqKey . FloatValue
+
+lowkill, midkill, highkill :: Switch -> DeckPlan
+lowkill = desired LowKillKey . SwitchValue
+midkill = desired MidKillKey . SwitchValue
+highkill = desired HighKillKey . SwitchValue
 
 loop :: Switch -> DeckPlan
 loop = desired LoopEnabledKey . SwitchValue
@@ -171,10 +245,22 @@ validateDeckRequest DeckRequest{requestDeck = deck, requestPlan = plan} = do
     validateDesired (VolumeKey, FloatValue level)
         | level >= 0 && level <= 1 = Right ()
         | otherwise = Left "volume must be between 0 and 1"
+    validateDesired (key, FloatValue level)
+        | key `elem` [LowEqKey, MidEqKey, HighEqKey] && level >= 0 && level <= 1 = Right ()
+        | key `elem` [LowEqKey, MidEqKey, HighEqKey] = Left "EQ values must be between 0 and 1"
+    validateDesired (key, SwitchValue _)
+        | key `elem` [LowKillKey, MidKillKey, HighKillKey] = Right ()
     validateDesired (LoopEnabledKey, SwitchValue _) = Right ()
     validateDesired (LoopBeatsKey, FloatValue beats)
         | beats > 0 && beats <= 512 = Right ()
         | otherwise = Left "loopbeats must be greater than 0 and at most 512"
+    validateDesired (TempoKey, BpmValue value)
+        | value >= 1 && value <= 200 = Right ()
+        | otherwise = Left "bpm must be between 1 and 200"
+    validateDesired (TempoKey, SpeedValue value)
+        | value >= 0.01 && value <= 4 = Right ()
+        | otherwise = Left "speed must be between 0.01 and 4"
+    validateDesired (SyncKey, SyncValue _) = Right ()
     validateDesired _ = Left "invalid value type for desired deck state"
     validateAction (JumpCue cue)
         | cue >= 1 = Right ()

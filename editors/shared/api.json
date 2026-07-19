@@ -63,6 +63,90 @@
     "snippet": "beatjump ${1:4}"
   },
   {
+    "text": "bpm",
+    "type": "function",
+    "signature": "Float -> DeckPlan",
+    "description": "Set effective deck tempo in beats per minute.",
+    "snippet": "bpm ${1:128}"
+  },
+  {
+    "text": "low",
+    "type": "function",
+    "signature": "Float -> DeckPlan",
+    "description": "Set normalized low-band EQ gain from 0 to 1.",
+    "snippet": "low ${1:0.5}"
+  },
+  {
+    "text": "mid",
+    "type": "function",
+    "signature": "Float -> DeckPlan",
+    "description": "Set normalized mid-band EQ gain from 0 to 1.",
+    "snippet": "mid ${1:0.5}"
+  },
+  {
+    "text": "high",
+    "type": "function",
+    "signature": "Float -> DeckPlan",
+    "description": "Set normalized high-band EQ gain from 0 to 1.",
+    "snippet": "high ${1:0.5}"
+  },
+  {
+    "text": "lowkill",
+    "type": "function",
+    "signature": "Switch -> DeckPlan",
+    "description": "Enable or disable the low-band kill.",
+    "snippet": "lowkill ${1:on}"
+  },
+  {
+    "text": "midkill",
+    "type": "function",
+    "signature": "Switch -> DeckPlan",
+    "description": "Enable or disable the mid-band kill.",
+    "snippet": "midkill ${1:on}"
+  },
+  {
+    "text": "highkill",
+    "type": "function",
+    "signature": "Switch -> DeckPlan",
+    "description": "Enable or disable the high-band kill.",
+    "snippet": "highkill ${1:on}"
+  },
+  {
+    "text": "speed",
+    "type": "function",
+    "signature": "Float -> DeckPlan",
+    "description": "Set playback speed ratio, where 1 is the analyzed speed.",
+    "snippet": "speed ${1:1.0}"
+  },
+  {
+    "text": "sync",
+    "type": "function",
+    "signature": "SyncTarget -> DeckPlan",
+    "description": "Set persistent sync off, on as follower, or leader.",
+    "snippet": "sync ${1:on}"
+  },
+  {
+    "text": "beatsync",
+    "type": "function",
+    "signature": "DeckPlan",
+    "description": "Perform one-shot beat and phase synchronization.",
+    "snippet": "beatsync"
+  },
+  {
+    "text": "phasesync",
+    "type": "function",
+    "signature": "DeckPlan",
+    "description": "Perform one-shot phase synchronization.",
+    "snippet": "phasesync"
+  },
+  {
+    "text": "temposync",
+    "type": "function",
+    "signature": "DeckPlan",
+    "description": "Perform one-shot tempo synchronization.",
+    "snippet": "temposync"
+  },
+  {
     "text": "loopbeats",
     "type": "function",
     "signature": "Float -> DeckPlan",

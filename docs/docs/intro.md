@@ -81,6 +81,35 @@ sendDeckRequest defaultEndpoint $ d1 $ beatjump (-8)
 
 Inside an active loop, the same operation moves the loop by that many beats.
 
+Tempo and sync can be controlled independently of track loading:
+
+```haskell
+sendDeckRequest defaultEndpoint $ d1 $ bpm 128
+sendDeckRequest defaultEndpoint $ d1 $ speed 1.05
+sendDeckRequest defaultEndpoint $ d1 $ sync on
+sendDeckRequest defaultEndpoint $ d1 $ sync off
+sendDeckRequest defaultEndpoint $ d1 $ sync leader
+sendDeckRequest defaultEndpoint $ d1 $ beatsync
+sendDeckRequest defaultEndpoint $ d1 $ phasesync
+sendDeckRequest defaultEndpoint $ d1 $ temposync
+```
+
+Persistent sync expressions are idempotent. The three one-shot forms execute
+on every evaluation.
+
+EQ band values are normalized from 0 to 1 and compose independently:
+
+```haskell
+sendDeckRequest defaultEndpoint $
+  d1 $ low 0.2 # mid 0.5 # high 0.8
+
+sendDeckRequest defaultEndpoint $
+  d1 $ lowkill on # midkill off # highkill on
+```
+
+The normalized values remain meaningful when the configured Mixxx equalizer
+changes. Kill switches are desired state and do not toggle when repeated.
+
 Invalid plans raise a client error before OSC is sent. Pulsar displays the
 validation message both as a notification and in the TidalDecks console.
 

@@ -5,38 +5,44 @@ title: Mixxx OSC baseline
 
 # Mixxx OSC baseline
 
-TidalDecks uses the generic Mixxx operations for individual controls and an
-adapter operation for atomic deck plans.
+TidalDecks uses generic Mixxx operations for individual controls and a separate
+adapter request for atomic deck plans.
 
-## Apply a deck plan
+## Apply an atomic deck plan
 
 ```text
-/mixxx/tidal-decks/v1/deck/apply
+/mixxx/tidal-decks/v2/deck/apply
+    int requestId
     int deck
-    string loadCode
-    float volume
-    int transport
-    int hotcue
+    repeated (string operation, typed value)
 ```
 
-Transport is `1` for play, `0` for pause at the current position, and `-1` for
-stop and return to the beginning. Mixxx waits for the requested track to finish
-loading before applying the remaining operations.
+Desired operations are right-biased by ownership key before encoding. Ordered
+actions retain source order. Mixxx validates the complete operation list before
+applying it and waits for a requested track load before applying the remaining
+operations.
 
-The request is a patch: every field after `deck` is optional. Because OSC uses
-a fixed type signature, omitted values are encoded with sentinels: an empty Load
-Code, volume `-1`, transport `2`, and hotcue `0`. At least one operation must be
-present. This allows expressions such as `d1 $ jumpcue 2` or
-`d1 $ play $ volume 0.5` without reloading the current track.
+This V2 adapter protocol is downstream TidalDecks support. It is not part of the
+generic upstream Mixxx OSC surface.
 
-## Set state
+## Set native control state
 
 ```text
 /mixxx/v1/control/set string group string key float value
 ```
 
-Use `set` for persistent state such as `play`, volume, rate, and crossfader
-position.
+Use `set` for native persistent values such as play state, volume, rate, and
+crossfader position.
+
+## Set a normalized parameter
+
+```text
+/mixxx/v1/control/set-parameter string group string key float parameter
+```
+
+The parameter is finite and between `0` and `1`. This corresponds to Mixxx
+`ControlProxy::setParameter` and allows controls such as EQ bands to retain
+useful semantics across implementations with different native ranges.
 
 ## Trigger an action
 
@@ -44,9 +50,8 @@ position.
 /mixxx/v1/control/trigger string group string key
 ```
 
-Trigger sends a `1.0` then `0.0` pulse. It is for momentary actions such as beat
-jumps and hotcue activation. Triggering `play` starts and immediately stops the
-deck, so use `set` for transport state.
+Trigger sends a `1.0` then `0.0` pulse. It is for momentary actions. Triggering
+`play` starts and immediately stops the deck, so use `set` for transport state.
 
-Reads, responses, subscriptions, and feedback are deferred until they can be
-designed alongside the TidalDecks stream implementation.
+Reads, responses, subscriptions, and feedback remain deferred to the runtime
+state phase.

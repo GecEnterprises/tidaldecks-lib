@@ -35,6 +35,7 @@ import Sound.TidalDecks.DeckPlan
     , DeckRequest
     , DesiredKey (..)
     , DesiredValue (..)
+    , SyncTarget (..)
     , Transport (..)
     , ValidatedDeckRequest (..)
     , validateDeckRequest
@@ -103,11 +104,25 @@ desiredOperation (TransportKey, TransportValue value) = ("transport", IntOperati
 desiredOperation (VolumeKey, FloatValue value) = ("volume", FloatOperation value)
 desiredOperation (LoopEnabledKey, SwitchValue value) = ("loop.enabled", IntOperation (fromIntegral (fromEnum value)))
 desiredOperation (LoopBeatsKey, FloatValue value) = ("loop.beats", FloatOperation value)
+desiredOperation (TempoKey, BpmValue value) = ("tempo.bpm", FloatOperation value)
+desiredOperation (TempoKey, SpeedValue value) = ("tempo.speed", FloatOperation value)
+desiredOperation (SyncKey, SyncValue (FollowSwitch value)) =
+    ("sync.mode", IntOperation (fromIntegral (fromEnum value)))
+desiredOperation (SyncKey, SyncValue Lead) = ("sync.mode", IntOperation 2)
+desiredOperation (LowEqKey, FloatValue value) = ("eq.low", FloatOperation value)
+desiredOperation (MidEqKey, FloatValue value) = ("eq.mid", FloatOperation value)
+desiredOperation (HighEqKey, FloatValue value) = ("eq.high", FloatOperation value)
+desiredOperation (LowKillKey, SwitchValue value) = ("eq.low.kill", IntOperation (fromIntegral (fromEnum value)))
+desiredOperation (MidKillKey, SwitchValue value) = ("eq.mid.kill", IntOperation (fromIntegral (fromEnum value)))
+desiredOperation (HighKillKey, SwitchValue value) = ("eq.high.kill", IntOperation (fromIntegral (fromEnum value)))
 desiredOperation _ = error "validated desired operation has mismatched type"
 
 actionOperation :: DeckAction -> (Text, OperationValue)
 actionOperation (JumpCue cue) = ("hotcue.goto", IntOperation (fromIntegral cue))
 actionOperation (BeatJump beats) = ("beatjump", FloatOperation beats)
+actionOperation BeatSync = ("sync.beat", IntOperation 1)
+actionOperation PhaseSync = ("sync.phase", IntOperation 1)
+actionOperation TempoSync = ("sync.tempo", IntOperation 1)
 actionOperation LoopIn = ("loop.in", IntOperation 1)
 actionOperation LoopOut = ("loop.out", IntOperation 1)
 actionOperation LoopExit = ("loop.exit", IntOperation 1)

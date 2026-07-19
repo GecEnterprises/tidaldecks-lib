@@ -17,6 +17,8 @@ main = do
     testTransportCommands
     testPartialDeckExpressions
     testCompositionAndLoops
+    testTempoAndSync
+    testEq
     testInvalidSendRaisesError
     putStrLn "All TidalDecks tests passed"
 
@@ -132,6 +134,68 @@ testCompositionAndLoops = do
     case validateDeckRequest (d1 $ beatjump 0) of
         Left _ -> pure ()
         Right _ -> error "zero beatjump was accepted"
+  where
+    packetContains text packet =
+        ByteString.pack (map (fromIntegral . fromEnum) text)
+            `ByteString.isInfixOf` packet
+
+testTempoAndSync :: IO ()
+testTempoAndSync = do
+    let request = d1 $
+            bpm 128
+                # speed 1.05
+                # sync on
+                # sync leader
+                # beatsync
+                # phasesync
+                # temposync
+    valid <- either (error . show) pure (validateDeckRequest request)
+    assertEqual "right-biased tempo"
+        (Just (SpeedValue 1.05))
+        (lookup TempoKey (validatedDesired valid))
+    assertEqual "right-biased sync role"
+        (Just (SyncValue Lead))
+        (lookup SyncKey (validatedDesired valid))
+    assertEqual "ordered sync actions"
+        [BeatSync, PhaseSync, TempoSync]
+        (validatedActions valid)
+    case encodeDeckRequest request of
+        Left problem -> error (show problem)
+        Right packet -> do
+            assertEqual "speed operation encoded" True
+                (packetContains "tempo.speed" packet)
+            assertEqual "sync action encoded" True
+                (packetContains "sync.phase" packet)
+  where
+    packetContains text packet =
+        ByteString.pack (map (fromIntegral . fromEnum) text)
+            `ByteString.isInfixOf` packet
+
+testEq :: IO ()
+testEq = do
+    let request = d1 $
+            low 0.2
+                # mid 0.5
+                # high 0.8
+                # lowkill on
+                # midkill off
+                # highkill on
+                # low 0.3
+    valid <- either (error . show) pure (validateDeckRequest request)
+    assertEqual "right-biased low EQ"
+        (Just (FloatValue 0.3))
+        (lookup LowEqKey (validatedDesired valid))
+    assertEqual "high kill"
+        (Just (SwitchValue on))
+        (lookup HighKillKey (validatedDesired valid))
+    case encodeDeckRequest request of
+        Left problem -> error (show problem)
+        Right packet ->
+            assertEqual "EQ operation encoded" True
+                (packetContains "eq.low.kill" packet)
+    case validateDeckRequest (d1 $ high 1.1) of
+        Left _ -> pure ()
+        Right _ -> error "out-of-range EQ was accepted"
   where
     packetContains text packet =
         ByteString.pack (map (fromIntegral . fromEnum) text)

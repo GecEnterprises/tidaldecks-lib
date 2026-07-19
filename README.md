@@ -90,6 +90,37 @@ d1 $ beatjump (-8)
 When the playhead is inside an active loop, Mixxx moves the loop by the
 requested beat count instead of moving only the playhead.
 
+Tempo and persistent sync are desired state; one-shot sync operations remain
+ordered actions:
+
+```haskell
+d1 $ bpm 128
+d1 $ speed 1.05
+d1 $ sync on
+d1 $ sync off
+d1 $ sync leader
+d1 $ beatsync
+d1 $ phasesync
+d1 $ temposync
+```
+
+`bpm` and `speed` own the same tempo field, so the rightmost one wins when they
+are composed. `speed 1` is the track's analyzed speed and does not depend on
+Mixxx's configured pitch-slider range.
+
+EQ values are normalized across Mixxx equalizer implementations:
+
+```haskell
+d1 $ low 0.2 # mid 0.5 # high 0.8
+d1 $ lowkill on
+d1 $ midkill off
+d1 $ highkill on
+```
+
+The band values use Mixxx parameter semantics rather than raw control values.
+`low`, `mid`, and `high` mean EQ gain; `lowcut` and `highcut` remain reserved
+for future cutoff-frequency filters.
+
 Or from the command line, with OSC enabled on `127.0.0.1:7000`:
 
 ```shell
