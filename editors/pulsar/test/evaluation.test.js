@@ -3,6 +3,7 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
 const {currentLine, fileBlocks, ghciInput} = require('../lib/evaluation');
+const {ReplErrorParser} = require('../lib/errors');
 const {findProjectPath} = require('../lib/repl');
 
 test('wraps multiline expressions for GHCi', () => {
@@ -30,4 +31,13 @@ test('returns the current line and its flash range', () => {
     source: 'd1 $ volume 0.5',
     range: [[2, 0], [2, 15]],
   });
+});
+
+test('extracts invalid request errors across REPL output chunks', () => {
+  const parser = new ReplErrorParser();
+  assert.deepEqual(parser.push('*** Exception: user error (TidalDecks: inv'), []);
+  assert.deepEqual(
+    parser.push('alid request: Load Code must contain six characters)\n'),
+    ['Load Code must contain six characters'],
+  );
 });

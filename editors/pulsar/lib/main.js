@@ -3,6 +3,7 @@
 const {CompositeDisposable} = require('atom');
 const api = require('../../shared/api.json');
 const ConsoleView = require('./console-view');
+const {ReplErrorParser} = require('./errors');
 const {currentBlock, currentLine, fileBlocks} = require('./evaluation');
 const {TidalDecksRepl, findProjectPath} = require('./repl');
 
@@ -13,6 +14,7 @@ module.exports = {
     this.disposables = new CompositeDisposable();
     this.console = new ConsoleView();
     this.repl = null;
+    this.replErrorParser = new ReplErrorParser();
     this.disposables.add(atom.workspace.addOpener((uri) =>
       uri === 'tidaldecks://repl' ? this.console : undefined));
     this.disposables.add(atom.commands.add('atom-workspace', {
@@ -52,7 +54,7 @@ module.exports = {
     this.repl = new TidalDecksRepl({
       command: atom.config.get('tidaldecks.cabalPath') || 'cabal',
       cwd,
-      onOutput: (text) => this.console.append(text),
+      onOutput: (text) => this.handleReplOutput(text),
       onExit: () => { this.repl = null; },
     });
     return this.repl;
@@ -70,6 +72,16 @@ module.exports = {
     if (this.evaluate(evaluation.source)) {
       this.flashRange(editor, evaluation.range);
     }
+  },
+
+  handleReplOutput(text) {
+    this.console.append(text);
+    this.replErrorParser.push(text).forEach((detail) => {
+      atom.notifications.addError('TidalDecks command rejected', {
+        detail,
+        dismissable: true,
+      });
+    });
   },
 
   evaluateFile(editor) {

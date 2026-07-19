@@ -2,6 +2,7 @@ module Sound.TidalDecks.DeckPlan
     ( DeckPlan
     , DeckRequest (..)
     , Transport (..)
+    , TransportCommand
     , ValidatedDeckRequest (..)
     , (#)
     , d1
@@ -52,14 +53,23 @@ emptyPlan = DeckPlan Nothing Nothing Nothing Nothing
 setsong :: Text -> DeckPlan -> DeckPlan
 setsong code plan = plan{planLoadCode = Just code}
 
-play :: DeckPlan -> DeckPlan
-play plan = plan{planTransport = Just Play}
+class TransportCommand command where
+    transportCommand :: Transport -> command
 
-pause :: DeckPlan -> DeckPlan
-pause plan = plan{planTransport = Just Pause}
+instance TransportCommand DeckPlan where
+    transportCommand command = emptyPlan{planTransport = Just command}
 
-stop :: DeckPlan -> DeckPlan
-stop plan = plan{planTransport = Just Stop}
+instance TransportCommand (DeckPlan -> DeckPlan) where
+    transportCommand command plan = plan{planTransport = Just command}
+
+play :: TransportCommand command => command
+play = transportCommand Play
+
+pause :: TransportCommand command => command
+pause = transportCommand Pause
+
+stop :: TransportCommand command => command
+stop = transportCommand Stop
 
 jumpcue :: Int -> DeckPlan
 jumpcue cue = emptyPlan{planCue = Just cue}

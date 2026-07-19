@@ -1,7 +1,9 @@
 module Main (main) where
 
+import Control.Exception (IOException, try)
 import Control.Monad (unless)
 import Data.ByteString qualified as ByteString
+import Data.List (isInfixOf)
 import Sound.TidalDecks
 import Sound.TidalDecks.Control qualified as Control
 
@@ -14,6 +16,7 @@ main = do
     testInvalidLoadCode
     testTransportCommands
     testPartialDeckExpressions
+    testInvalidSendRaisesError
     putStrLn "All TidalDecks tests passed"
 
 testSteps :: IO ()
@@ -71,7 +74,9 @@ testTransportCommands = do
 testPartialDeckExpressions :: IO ()
 testPartialDeckExpressions = do
     assertEncodes "jumpcue only" (d1 $ jumpcue 2)
-    assertEncodes "play only" (d1 $ play $ volume 0.5)
+    assertTransportPlan "play only" Play (d1 $ play)
+    assertTransportPlan "pause only" Pause (d1 $ pause)
+    assertTransportPlan "stop only" Stop (d2 $ stop)
     assertEncodes "volume only" (d2 $ volume 0.25)
   where
     assertEncodes label request =
@@ -81,6 +86,26 @@ testPartialDeckExpressions = do
                 assertEqual (label <> " packet alignment")
                     0
                     (ByteString.length packet `mod` 4)
+    assertTransportPlan label expected request =
+        case validateDeckRequest request of
+            Left problem -> error (label <> " was rejected: " <> show problem)
+            Right valid ->
+                assertEqual (label <> " transport")
+                    (Just expected)
+                    (validatedTransport valid)
+
+testInvalidSendRaisesError :: IO ()
+testInvalidSendRaisesError = do
+    result <- try (sendDeckRequest defaultEndpoint invalidRequest)
+        :: IO (Either IOException ())
+    case result of
+        Left exception ->
+            assertEqual "invalid send error marker"
+                True
+                ("TidalDecks: invalid request:" `isInfixOf` show exception)
+        Right () -> error "invalid request was silently accepted"
+  where
+    invalidRequest = d1 $ setsong "not valid" $ pause
 
 assertEqual :: (Eq a, Show a) => String -> a -> a -> IO ()
 assertEqual label expected actual =

@@ -53,6 +53,15 @@ d1 $ setsong "funstu" $ pause $ jumpcue 2 # volume 0.5
 d1 $ setsong "funstu" $ stop $ jumpcue 2 # volume 0.5
 ```
 
+Transport commands also work as complete partial plans and do not require a
+song change:
+
+```haskell
+d1 $ play
+d1 $ pause
+d1 $ stop
+```
+
 Or from the command line, with OSC enabled on `127.0.0.1:7000`:
 
 ```shell
@@ -62,7 +71,9 @@ cabal run tidal-decks -- 1 funstu stop 2 0.5
 ```
 
 These atomic requests require the TidalDecks Mixxx adapter branch. Invalid
-plans are logged by the client and dropped.
+plans are rejected by the client before a network packet is sent. The Pulsar
+package shows the validation problem as an error notification and in its REPL
+console.
 
 The initial pattern API can be explored from `cabal repl`:
 

@@ -14,6 +14,7 @@ import Data.ByteString qualified as ByteString
 import Data.ByteString.Lazy qualified as LazyByteString
 import Data.Int (Int32)
 import Data.Text (Text)
+import Data.Text qualified as TextValue
 import Data.Text.Encoding qualified as Text
 import Network.Socket
     ( AddrInfo (..)
@@ -33,7 +34,6 @@ import Sound.TidalDecks.DeckPlan
     , ValidatedDeckRequest (..)
     , validateDeckRequest
     )
-import System.IO (hPutStrLn, stderr)
 
 data Endpoint = Endpoint
     { endpointHost :: HostName
@@ -82,7 +82,9 @@ transportValue Play = 1
 sendDeckRequest :: Endpoint -> DeckRequest -> IO ()
 sendDeckRequest endpoint request =
     case encodeDeckRequest request of
-        Left problem -> hPutStrLn stderr ("TidalDecks: dropped invalid request: " <> show problem)
+        Left problem ->
+            ioError $ userError $
+                "TidalDecks: invalid request: " <> TextValue.unpack problem
         Right packet -> sendPacket endpoint packet
 
 sendPacket :: Endpoint -> ByteString -> IO ()

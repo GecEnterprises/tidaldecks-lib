@@ -23,23 +23,23 @@
   {
     "text": "play",
     "type": "function",
-    "signature": "DeckPlan -> DeckPlan",
-    "description": "Ensure the deck is playing.",
-    "snippet": "play $ ${1:plan}"
+    "signature": "DeckPlan or DeckPlan -> DeckPlan",
+    "description": "Ensure the deck is playing, alone or as a plan modifier.",
+    "snippet": "play"
   },
   {
     "text": "pause",
     "type": "function",
-    "signature": "DeckPlan -> DeckPlan",
-    "description": "Pause the deck at its current position.",
-    "snippet": "pause $ ${1:plan}"
+    "signature": "DeckPlan or DeckPlan -> DeckPlan",
+    "description": "Pause the deck at its current position, alone or as a plan modifier.",
+    "snippet": "pause"
   },
   {
     "text": "stop",
     "type": "function",
-    "signature": "DeckPlan -> DeckPlan",
-    "description": "Stop the deck and return to the beginning.",
-    "snippet": "stop $ ${1:plan}"
+    "signature": "DeckPlan or DeckPlan -> DeckPlan",
+    "description": "Stop and return to the beginning, alone or as a plan modifier.",
+    "snippet": "stop"
   },
   {
     "text": "jumpcue",

@@ -46,5 +46,16 @@ sendDeckRequest defaultEndpoint $
   d1 $ setsong "funstu" $ stop $ jumpcue 2 # volume 0.5
 ```
 
+Transport-only patches leave the loaded song and other deck state unchanged:
+
+```haskell
+sendDeckRequest defaultEndpoint $ d1 $ play
+sendDeckRequest defaultEndpoint $ d1 $ pause
+sendDeckRequest defaultEndpoint $ d1 $ stop
+```
+
+Invalid plans raise a client error before OSC is sent. Pulsar displays the
+validation message both as a notification and in the TidalDecks console.
+
 In Pulsar, the live `d1` and `d2` bindings send automatically, so the
 `sendDeckRequest` wrapper is omitted.
