@@ -1,10 +1,13 @@
 'use strict';
 
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
 const test = require('node:test');
 const {currentLine, fileBlocks, ghciInput} = require('../lib/evaluation');
 const {ReplErrorParser} = require('../lib/errors');
-const {BOOT, findProjectPath} = require('../lib/repl');
+const {BOOT, findProject, findProjectPath} = require('../lib/repl');
 
 test('wraps multiline expressions for GHCi', () => {
   assert.equal(ghciInput('d1 $\n  volume 0.5'), ':\u007b\nd1 $\n  volume 0.5\n:}\n');
@@ -19,6 +22,19 @@ test('splits a livecoding file on blank lines', () => {
 
 test('finds a TidalDecks Cabal project', () => {
   assert.equal(findProjectPath('', [process.cwd(), '../..']), '../..');
+});
+
+test('finds a generated session and selects its Cabal target', () => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'tidaldecks-session-'));
+  try {
+    fs.writeFileSync(path.join(directory, 'tidaldecks-session.cabal'), '');
+    assert.deepEqual(findProject('', [directory]), {
+      cwd: directory,
+      target: 'tidaldecks-session',
+    });
+  } finally {
+    fs.rmSync(directory, {recursive: true});
+  }
 });
 
 test('boots live deck and mixer send bindings', () => {

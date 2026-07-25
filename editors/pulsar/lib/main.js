@@ -5,7 +5,7 @@ const api = require('../../shared/api.json');
 const ConsoleView = require('./console-view');
 const {ReplErrorParser} = require('./errors');
 const {currentBlock, currentLine, fileBlocks} = require('./evaluation');
-const {TidalDecksRepl, findProjectPath} = require('./repl');
+const {TidalDecksRepl, findProject} = require('./repl');
 
 module.exports = {
   config: require('../package.json').configSchema,
@@ -41,19 +41,21 @@ module.exports = {
 
   ensureRepl() {
     if (this.repl) return this.repl;
-    const cwd = findProjectPath(
+    const project = findProject(
       atom.config.get('tidaldecks.projectPath'),
       atom.project.getPaths(),
     );
-    if (!cwd) {
+    if (!project) {
       atom.notifications.addError('TidalDecks project not found', {
-        detail: 'Open the TidalDecks monorepo or configure the directory containing tidal-decks.cabal.',
+        detail: 'Open a generated TidalDecks session or configure the directory ' +
+          'containing tidaldecks-session.cabal or tidal-decks.cabal.',
       });
       return null;
     }
     this.repl = new TidalDecksRepl({
       command: atom.config.get('tidaldecks.cabalPath') || 'cabal',
-      cwd,
+      cwd: project.cwd,
+      target: project.target,
       onOutput: (text) => this.handleReplOutput(text),
       onExit: () => { this.repl = null; },
     });

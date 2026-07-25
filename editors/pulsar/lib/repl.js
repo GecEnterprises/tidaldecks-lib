@@ -18,9 +18,10 @@ const BOOT = [
 ].join('\n') + '\n';
 
 class TidalDecksRepl {
-  constructor({command, cwd, onOutput, onExit}) {
+  constructor({command, cwd, target = 'tidal-decks', onOutput, onExit}) {
     this.command = command;
     this.cwd = cwd;
+    this.target = target;
     this.onOutput = onOutput;
     this.onExit = onExit;
     this.process = null;
@@ -28,10 +29,10 @@ class TidalDecksRepl {
 
   start() {
     if (this.process) return;
-    this.onOutput(`Starting ${this.command} repl tidal-decks in ${this.cwd}\n`);
+    this.onOutput(`Starting ${this.command} repl ${this.target} in ${this.cwd}\n`);
     this.process = spawn(
       this.command,
-      ['repl', 'tidal-decks', '--repl-options=-ignore-dot-ghci'],
+      ['repl', this.target, '--repl-options=-ignore-dot-ghci'],
       {cwd: this.cwd, stdio: ['pipe', 'pipe', 'pipe']},
     );
     this.process.stdout.on('data', (chunk) => this.onOutput(chunk.toString()));
@@ -58,9 +59,21 @@ class TidalDecksRepl {
   }
 }
 
-function findProjectPath(configuredPath, projectPaths) {
+function findProject(configuredPath, projectPaths) {
   const candidates = [configuredPath, ...projectPaths].filter(Boolean);
-  return candidates.find((candidate) => fs.existsSync(path.join(candidate, 'tidal-decks.cabal')));
+  for (const candidate of candidates) {
+    if (fs.existsSync(path.join(candidate, 'tidaldecks-session.cabal'))) {
+      return {cwd: candidate, target: 'tidaldecks-session'};
+    }
+    if (fs.existsSync(path.join(candidate, 'tidal-decks.cabal'))) {
+      return {cwd: candidate, target: 'tidal-decks'};
+    }
+  }
+  return undefined;
 }
 
-module.exports = {BOOT, TidalDecksRepl, findProjectPath};
+function findProjectPath(configuredPath, projectPaths) {
+  return findProject(configuredPath, projectPaths)?.cwd;
+}
+
+module.exports = {BOOT, TidalDecksRepl, findProject, findProjectPath};

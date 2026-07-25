@@ -36,7 +36,7 @@
     "projectPath": {
       "type": "string",
       "default": "",
-      "description": "Directory containing tidal-decks.cabal. Empty uses the open project."
+      "description": "Generated session or tidal-decks source directory. Empty uses the open project."
     }
   }
 }
