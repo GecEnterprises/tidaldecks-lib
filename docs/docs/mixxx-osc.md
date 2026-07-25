@@ -22,6 +22,9 @@ actions retain source order. Mixxx validates the complete operation list before
 applying it and waits for a requested track load before applying the remaining
 operations.
 
+The `crossfade.assignment` desired operation carries Mixxx's native
+crossfader-bus values: `0` for left, `1` for center/bypass, and `2` for right.
+
 This V2 adapter protocol is downstream TidalDecks support. It is not part of the
 generic upstream Mixxx OSC surface.
 
@@ -33,6 +36,10 @@ generic upstream Mixxx OSC surface.
 
 Use `set` for native persistent values such as play state, volume, rate, and
 crossfader position.
+
+`MixerPlan` sends `[Master], crossfader` through this generic operation. Its
+validated range is `-1 .. 1`; it does not add a TidalDecks-specific mixer
+message to the adapter protocol.
 
 ## Set a normalized parameter
 

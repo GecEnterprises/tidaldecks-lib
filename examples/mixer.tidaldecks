@@ -1,0 +1,4 @@
+-- Assign deck 1 left and deck 2 right, then center the global crossfader.
+d1 $ crossfade left
+d2 $ crossfade right
+mixer $ crossfader 0

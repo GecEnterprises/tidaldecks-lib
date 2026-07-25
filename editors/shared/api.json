@@ -14,6 +14,13 @@
     "snippet": "d2 $ ${1:plan}"
   },
   {
+    "text": "mixer",
+    "type": "function",
+    "signature": "MixerPlan -> IO ()",
+    "description": "Send a desired-state plan to the Mixxx mixer.",
+    "snippet": "mixer $ ${1:plan}"
+  },
+  {
     "text": "setsong",
     "type": "function",
     "signature": "Text -> DeckPlan -> DeckPlan",
@@ -54,6 +61,41 @@
     "signature": "Float -> DeckPlan",
     "description": "Set deck volume from 0 to 1.",
     "snippet": "volume ${1:0.5}"
+  },
+  {
+    "text": "crossfade",
+    "type": "function",
+    "signature": "CrossfadeAssignment -> DeckPlan",
+    "description": "Assign a deck to the left, center, or right crossfader bus.",
+    "snippet": "crossfade ${1:left}"
+  },
+  {
+    "text": "crossfader",
+    "type": "function",
+    "signature": "Float -> MixerPlan",
+    "description": "Set the global crossfader position from -1 to 1.",
+    "snippet": "crossfader ${1:0}"
+  },
+  {
+    "text": "left",
+    "type": "value",
+    "signature": "CrossfadeAssignment",
+    "description": "Assign a deck to the left crossfader bus.",
+    "snippet": "left"
+  },
+  {
+    "text": "center",
+    "type": "value",
+    "signature": "CrossfadeAssignment",
+    "description": "Bypass the crossfader for this deck.",
+    "snippet": "center"
+  },
+  {
+    "text": "right",
+    "type": "value",
+    "signature": "CrossfadeAssignment",
+    "description": "Assign a deck to the right crossfader bus.",
+    "snippet": "right"
   },
   {
     "text": "beatjump",

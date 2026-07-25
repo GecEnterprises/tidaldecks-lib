@@ -1,2 +1,32 @@
+
+d1 $ setsong "step40"  $ play # volume 1
+
+d2 $ setsong "step82" $ play # volume 0 # beatsync
+
+d1 $ loopbeats 0.1
+
+d1 $ loopexit
+d1 $ looprecall
+
 -- Load by the six-character code shown in Mixxx's Load Code column.
-d1 $ setsong "154u17" $ play $ jumpcue 2 # volume 0.3
+d2 $ setsong "gecadh" $ play $ jumpcue 2 # volume 1
+
+d1 $ setsong "154u17" $ pause $ jumpcue 2 # volume 0.3
+
+d2 $ loopin
+
+d2 $ loopout
+
+d2 $ loopbeats 20
+
+d1 $ loop off
+
+d1 $ play
+
+d1 $ pause
+
+d1 $ jumpcue 2
+
+d2 $ triggers (
+    onbeat 64 (d1 $ jumpcue 3)
+)

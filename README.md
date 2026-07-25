@@ -121,6 +121,19 @@ The band values use Mixxx parameter semantics rather than raw control values.
 `low`, `mid`, and `high` mean EQ gain; `lowcut` and `highcut` remain reserved
 for future cutoff-frequency filters.
 
+Decks can be assigned to a crossfader bus, independently of the global mixer
+position:
+
+```haskell
+d1 $ crossfade left
+d2 $ crossfade right
+mixer $ crossfader 0
+```
+
+The assignment values are `left`, `center`, and `right`. Crossfader positions
+range from `-1` at the left edge through `0` at center to `1` at the right
+edge. Repeated assignments and positions are desired state, not toggles.
+
 Or from the command line, with OSC enabled on `127.0.0.1:7000`:
 
 ```shell

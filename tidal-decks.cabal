@@ -21,6 +21,7 @@ library
         Sound.TidalDecks
         Sound.TidalDecks.Control
         Sound.TidalDecks.DeckPlan
+        Sound.TidalDecks.MixerPlan
         Sound.TidalDecks.OSC
         Sound.TidalDecks.Pattern
     hs-source-dirs:   src

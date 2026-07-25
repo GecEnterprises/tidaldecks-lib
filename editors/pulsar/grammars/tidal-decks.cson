@@ -30,11 +30,11 @@
     'name': 'constant.numeric.tidal-decks'
   }
   {
-    'match': '\\b(d1|d2)\\b'
+    'match': '\\b(d1|d2|mixer)\\b'
     'name': 'support.function.deck.tidal-decks'
   }
   {
-    'match': '\\b(setsong|play|pause|stop|jumpcue|beatjump|volume|low|mid|high|lowkill|midkill|highkill|bpm|speed|sync|leader|beatsync|phasesync|temposync|loop|loopbeats|loopin|loopout|loopexit|looprecall|reloop|loophalve|loopdouble|on|off)\\b'
+    'match': '\\b(setsong|play|pause|stop|jumpcue|beatjump|volume|crossfade|crossfader|left|center|right|low|mid|high|lowkill|midkill|highkill|bpm|speed|sync|leader|beatsync|phasesync|temposync|loop|loopbeats|loopin|loopout|loopexit|looprecall|reloop|loophalve|loopdouble|on|off)\\b'
     'name': 'support.function.control.tidal-decks'
   }
   {

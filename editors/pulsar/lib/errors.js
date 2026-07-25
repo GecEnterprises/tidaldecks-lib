@@ -15,7 +15,7 @@ class ReplErrorParser {
       if (marker < 0) return [];
       let detail = line.slice(marker + INVALID_REQUEST_PREFIX.length).trim();
       if (detail.endsWith(')')) detail = detail.slice(0, -1);
-      return [detail || 'The deck plan is invalid.'];
+      return [detail || 'The plan is invalid.'];
     });
   }
 }

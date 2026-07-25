@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const test = require('node:test');
 const {currentLine, fileBlocks, ghciInput} = require('../lib/evaluation');
 const {ReplErrorParser} = require('../lib/errors');
-const {findProjectPath} = require('../lib/repl');
+const {BOOT, findProjectPath} = require('../lib/repl');
 
 test('wraps multiline expressions for GHCi', () => {
   assert.equal(ghciInput('d1 $\n  volume 0.5'), ':\u007b\nd1 $\n  volume 0.5\n:}\n');
@@ -19,6 +19,11 @@ test('splits a livecoding file on blank lines', () => {
 
 test('finds a TidalDecks Cabal project', () => {
   assert.equal(findProjectPath('', [process.cwd(), '../..']), '../..');
+});
+
+test('boots live deck and mixer send bindings', () => {
+  assert.match(BOOT, /let d1 plan = sendDeckRequest/);
+  assert.match(BOOT, /let mixer plan = sendMixerRequest/);
 });
 
 test('returns the current line and its flash range', () => {

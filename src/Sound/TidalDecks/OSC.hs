@@ -3,8 +3,10 @@ module Sound.TidalDecks.OSC
     , defaultEndpoint
     , encodeControlMessage
     , encodeDeckRequest
+    , encodeMixerRequest
     , sendControlMessage
     , sendDeckRequest
+    , sendMixerRequest
     ) where
 
 import Control.Exception (bracket)
@@ -39,6 +41,13 @@ import Sound.TidalDecks.DeckPlan
     , Transport (..)
     , ValidatedDeckRequest (..)
     , validateDeckRequest
+    )
+import Sound.TidalDecks.MixerPlan
+    ( MixerDesiredKey (..)
+    , MixerDesiredValue (..)
+    , MixerRequest
+    , ValidatedMixerRequest (..)
+    , validateMixerRequest
     )
 
 data Endpoint = Endpoint
@@ -84,6 +93,15 @@ encodeDeckRequestWithId requestId request = do
         putInt32be deckNumber
         mapM_ putOperation operations
 
+encodeMixerRequest :: MixerRequest -> Either Text ByteString
+encodeMixerRequest request = do
+    valid <- validateMixerRequest request
+    case validatedMixerDesired valid of
+        [(CrossfaderKey, CrossfaderValue value)] ->
+            pure $ encodeControlMessage $
+                SetControl "[Master]" "crossfader" value
+        _ -> Left "mixer plan contains unsupported operations"
+
 data OperationValue = StringOperation Text | FloatOperation Float | IntOperation Int32
 
 operationTags :: (Text, OperationValue) -> Text
@@ -109,6 +127,8 @@ desiredOperation (TempoKey, SpeedValue value) = ("tempo.speed", FloatOperation v
 desiredOperation (SyncKey, SyncValue (FollowSwitch value)) =
     ("sync.mode", IntOperation (fromIntegral (fromEnum value)))
 desiredOperation (SyncKey, SyncValue Lead) = ("sync.mode", IntOperation 2)
+desiredOperation (CrossfadeAssignmentKey, CrossfadeAssignmentValue value) =
+    ("crossfade.assignment", IntOperation (fromIntegral (fromEnum value)))
 desiredOperation (LowEqKey, FloatValue value) = ("eq.low", FloatOperation value)
 desiredOperation (MidEqKey, FloatValue value) = ("eq.mid", FloatOperation value)
 desiredOperation (HighEqKey, FloatValue value) = ("eq.high", FloatOperation value)
@@ -140,6 +160,14 @@ sendDeckRequest :: Endpoint -> DeckRequest -> IO ()
 sendDeckRequest endpoint request = do
     requestId <- nextRequestId
     case encodeDeckRequestWithId requestId request of
+        Left problem ->
+            ioError $ userError $
+                "TidalDecks: invalid request: " <> TextValue.unpack problem
+        Right packet -> sendPacket endpoint packet
+
+sendMixerRequest :: Endpoint -> MixerRequest -> IO ()
+sendMixerRequest endpoint request =
+    case encodeMixerRequest request of
         Left problem ->
             ioError $ userError $
                 "TidalDecks: invalid request: " <> TextValue.unpack problem

@@ -110,6 +110,19 @@ sendDeckRequest defaultEndpoint $
 The normalized values remain meaningful when the configured Mixxx equalizer
 changes. Kill switches are desired state and do not toggle when repeated.
 
+Deck crossfader assignment and the global mixer position are separate desired
+state:
+
+```haskell
+sendDeckRequest defaultEndpoint $ d1 $ crossfade left
+sendDeckRequest defaultEndpoint $ d2 $ crossfade right
+sendMixerRequest defaultEndpoint $ mixer $ crossfader 0
+```
+
+Assignments accept `left`, `center`, or `right`. Global crossfader positions
+range from `-1` to `1`. In Pulsar, the live `mixer` binding sends automatically
+just like `d1` and `d2`.
+
 Invalid plans raise a client error before OSC is sent. Pulsar displays the
 validation message both as a notification and in the TidalDecks console.
 

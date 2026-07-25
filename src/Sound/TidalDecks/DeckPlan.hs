@@ -2,6 +2,8 @@ module Sound.TidalDecks.DeckPlan
     ( DeckAction (..)
     , DeckPlan
     , DeckRequest (..)
+    , ComposablePlan ((#))
+    , CrossfadeAssignment (..)
     , DesiredKey (..)
     , DesiredValue (..)
     , Switch
@@ -9,10 +11,11 @@ module Sound.TidalDecks.DeckPlan
     , Transport (..)
     , TransportCommand
     , ValidatedDeckRequest (..)
-    , (#)
     , beatjump
     , beatsync
     , bpm
+    , center
+    , crossfade
     , d1
     , d2
     , jumpcue
@@ -27,6 +30,7 @@ module Sound.TidalDecks.DeckPlan
     , loopout
     , looprecall
     , leader
+    , left
     , low
     , lowkill
     , off
@@ -37,6 +41,7 @@ module Sound.TidalDecks.DeckPlan
     , mid
     , midkill
     , reloop
+    , right
     , setsong
     , stop
     , speed
@@ -66,6 +71,17 @@ off = Off
 data SyncTarget = FollowSwitch Switch | Lead
     deriving stock (Eq, Ord, Show)
 
+data CrossfadeAssignment
+    = CrossfadeLeft
+    | CrossfadeCenter
+    | CrossfadeRight
+    deriving stock (Bounded, Enum, Eq, Ord, Show)
+
+left, center, right :: CrossfadeAssignment
+left = CrossfadeLeft
+center = CrossfadeCenter
+right = CrossfadeRight
+
 class SyncTargetValue value where
     toSyncTarget :: value -> SyncTarget
 
@@ -88,6 +104,7 @@ data DesiredKey
     | LoopBeatsKey
     | TempoKey
     | SyncKey
+    | CrossfadeAssignmentKey
     | LowEqKey
     | MidEqKey
     | HighEqKey
@@ -104,6 +121,7 @@ data DesiredValue
     | BpmValue Float
     | SpeedValue Float
     | SyncValue SyncTarget
+    | CrossfadeAssignmentValue CrossfadeAssignment
     deriving stock (Eq, Show)
 
 data DeckAction
@@ -126,6 +144,10 @@ data DeckPlan = DeckPlan
     , planActions :: [DeckAction]
     }
     deriving stock (Eq, Show)
+
+class ComposablePlan plan where
+    infixr 1 #
+    (#) :: plan -> plan -> plan
 
 data DeckRequest = DeckRequest
     { requestDeck :: Deck
@@ -179,6 +201,9 @@ speed = desired TempoKey . SpeedValue
 sync :: SyncTargetValue value => value -> DeckPlan
 sync = desired SyncKey . SyncValue . toSyncTarget
 
+crossfade :: CrossfadeAssignment -> DeckPlan
+crossfade = desired CrossfadeAssignmentKey . CrossfadeAssignmentValue
+
 beatsync, phasesync, temposync :: DeckPlan
 beatsync = action BeatSync
 phasesync = action PhaseSync
@@ -215,14 +240,12 @@ loopdouble = action LoopDouble
 action :: DeckAction -> DeckPlan
 action operation = emptyPlan{planActions = [operation]}
 
-infixr 1 #
-
-(#) :: DeckPlan -> DeckPlan -> DeckPlan
-left # right =
-    DeckPlan
-        { planDesired = Map.union (planDesired right) (planDesired left)
-        , planActions = planActions left <> planActions right
-        }
+instance ComposablePlan DeckPlan where
+    leftPlan # rightPlan =
+        DeckPlan
+            { planDesired = Map.union (planDesired rightPlan) (planDesired leftPlan)
+            , planActions = planActions leftPlan <> planActions rightPlan
+            }
 
 d1, d2 :: DeckPlan -> DeckRequest
 d1 = DeckRequest Deck1
@@ -261,6 +284,7 @@ validateDeckRequest DeckRequest{requestDeck = deck, requestPlan = plan} = do
         | value >= 0.01 && value <= 4 = Right ()
         | otherwise = Left "speed must be between 0.01 and 4"
     validateDesired (SyncKey, SyncValue _) = Right ()
+    validateDesired (CrossfadeAssignmentKey, CrossfadeAssignmentValue _) = Right ()
     validateDesired _ = Left "invalid value type for desired deck state"
     validateAction (JumpCue cue)
         | cue >= 1 = Right ()

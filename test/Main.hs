@@ -19,6 +19,7 @@ main = do
     testCompositionAndLoops
     testTempoAndSync
     testEq
+    testMixerAndCrossfade
     testInvalidSendRaisesError
     putStrLn "All TidalDecks tests passed"
 
@@ -196,6 +197,49 @@ testEq = do
     case validateDeckRequest (d1 $ high 1.1) of
         Left _ -> pure ()
         Right _ -> error "out-of-range EQ was accepted"
+  where
+    packetContains text packet =
+        ByteString.pack (map (fromIntegral . fromEnum) text)
+            `ByteString.isInfixOf` packet
+
+testMixerAndCrossfade :: IO ()
+testMixerAndCrossfade = do
+    let deckRequest = d1 $
+            volume 0.8
+                # crossfade left
+                # crossfade right
+    validDeck <- either (error . show) pure (validateDeckRequest deckRequest)
+    assertEqual "right-biased crossfade assignment"
+        (Just (CrossfadeAssignmentValue CrossfadeRight))
+        (lookup CrossfadeAssignmentKey (validatedDesired validDeck))
+    assertEqual "deck volume remains present"
+        (Just (FloatValue 0.8))
+        (lookup VolumeKey (validatedDesired validDeck))
+    case encodeDeckRequest deckRequest of
+        Left problem -> error (show problem)
+        Right packet ->
+            assertEqual "crossfade assignment encoded" True
+                (packetContains "crossfade.assignment" packet)
+
+    let mixerRequest = mixer $
+            crossfader (-1)
+                # crossfader 0.25
+    validMixer <- either (error . show) pure (validateMixerRequest mixerRequest)
+    assertEqual "right-biased crossfader"
+        (Just (CrossfaderValue 0.25))
+        (lookup CrossfaderKey (validatedMixerDesired validMixer))
+    case encodeMixerRequest mixerRequest of
+        Left problem -> error (show problem)
+        Right packet -> do
+            assertEqual "generic control address encoded" True
+                (packetContains "/mixxx/v1/control/set" packet)
+            assertEqual "master group encoded" True
+                (packetContains "[Master]" packet)
+            assertEqual "crossfader control encoded" True
+                (packetContains "crossfader" packet)
+    case validateMixerRequest (mixer $ crossfader 1.1) of
+        Left _ -> pure ()
+        Right _ -> error "out-of-range crossfader was accepted"
   where
     packetContains text packet =
         ByteString.pack (map (fromIntegral . fromEnum) text)

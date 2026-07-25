@@ -10,10 +10,11 @@ const BOOT = [
   ':set -Wno-name-shadowing',
   ':set prompt "tidaldecks> "',
   ':set prompt-cont "tidaldecks| "',
-  'import Sound.TidalDecks hiding (d1, d2)',
+  'import Sound.TidalDecks hiding (d1, d2, mixer)',
   'import qualified Sound.TidalDecks as TD',
   'let d1 plan = sendDeckRequest defaultEndpoint (TD.d1 plan)',
   'let d2 plan = sendDeckRequest defaultEndpoint (TD.d2 plan)',
+  'let mixer plan = sendMixerRequest defaultEndpoint (TD.mixer plan)',
 ].join('\n') + '\n';
 
 class TidalDecksRepl {
