@@ -105,6 +105,13 @@
     "snippet": "beatjump ${1:4}"
   },
   {
+    "text": "beatjumpabs",
+    "type": "function",
+    "signature": "Int -> DeckPlan",
+    "description": "Jump to an absolute one-based beat position in the track.",
+    "snippet": "beatjumpabs ${1:32}"
+  },
+  {
     "text": "bpm",
     "type": "function",
     "signature": "Float -> DeckPlan",

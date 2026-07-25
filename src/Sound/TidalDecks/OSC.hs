@@ -140,6 +140,7 @@ desiredOperation _ = error "validated desired operation has mismatched type"
 actionOperation :: DeckAction -> (Text, OperationValue)
 actionOperation (JumpCue cue) = ("hotcue.goto", IntOperation (fromIntegral cue))
 actionOperation (BeatJump beats) = ("beatjump", FloatOperation beats)
+actionOperation (BeatJumpAbsolute beat) = ("beatjump.absolute", IntOperation (fromIntegral beat))
 actionOperation BeatSync = ("sync.beat", IntOperation 1)
 actionOperation PhaseSync = ("sync.phase", IntOperation 1)
 actionOperation TempoSync = ("sync.tempo", IntOperation 1)

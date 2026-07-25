@@ -77,9 +77,12 @@ Beat jumps use a positive or negative beat count:
 ```haskell
 sendDeckRequest defaultEndpoint $ d1 $ beatjump 4
 sendDeckRequest defaultEndpoint $ d1 $ beatjump (-8)
+sendDeckRequest defaultEndpoint $ d1 $ beatjumpabs 32
 ```
 
 Inside an active loop, the same operation moves the loop by that many beats.
+Absolute beat jumps are one-based, so `beatjumpabs 1` targets the first
+analyzed beat.
 
 Tempo and sync can be controlled independently of track loading:
 

@@ -105,6 +105,7 @@ testCompositionAndLoops = do
                 # loop on
                 # jumpcue 2
                 # beatjump (-4)
+                # beatjumpabs 32
                 # loopin
                 # loopout
                 # loopexit
@@ -121,7 +122,7 @@ testCompositionAndLoops = do
         (Just (SwitchValue on))
         (lookup LoopEnabledKey (validatedDesired valid))
     assertEqual "ordered actions"
-        [JumpCue 2, BeatJump (-4), LoopIn, LoopOut, LoopExit, LoopRecall, Reloop, LoopHalve, LoopDouble]
+        [JumpCue 2, BeatJump (-4), BeatJumpAbsolute 32, LoopIn, LoopOut, LoopExit, LoopRecall, Reloop, LoopHalve, LoopDouble]
         (validatedActions valid)
     case encodeDeckRequest request of
         Left problem -> error (show problem)
@@ -132,9 +133,14 @@ testCompositionAndLoops = do
                 (packetContains "loop.beats" packet)
             assertEqual "beatjump operation encoded" True
                 (packetContains "beatjump" packet)
+            assertEqual "absolute beatjump operation encoded" True
+                (packetContains "beatjump.absolute" packet)
     case validateDeckRequest (d1 $ beatjump 0) of
         Left _ -> pure ()
         Right _ -> error "zero beatjump was accepted"
+    case validateDeckRequest (d1 $ beatjumpabs 0) of
+        Left _ -> pure ()
+        Right _ -> error "beatjumpabs accepted beat zero"
   where
     packetContains text packet =
         ByteString.pack (map (fromIntegral . fromEnum) text)

@@ -12,6 +12,7 @@ module Sound.TidalDecks.DeckPlan
     , TransportCommand
     , ValidatedDeckRequest (..)
     , beatjump
+    , beatjumpabs
     , beatsync
     , bpm
     , center
@@ -127,6 +128,7 @@ data DesiredValue
 data DeckAction
     = JumpCue Int
     | BeatJump Float
+    | BeatJumpAbsolute Int
     | BeatSync
     | PhaseSync
     | TempoSync
@@ -191,6 +193,9 @@ jumpcue cue = emptyPlan{planActions = [JumpCue cue]}
 
 beatjump :: Float -> DeckPlan
 beatjump beats = emptyPlan{planActions = [BeatJump beats]}
+
+beatjumpabs :: Int -> DeckPlan
+beatjumpabs beat = emptyPlan{planActions = [BeatJumpAbsolute beat]}
 
 bpm :: Float -> DeckPlan
 bpm = desired TempoKey . BpmValue
@@ -292,5 +297,8 @@ validateDeckRequest DeckRequest{requestDeck = deck, requestPlan = plan} = do
     validateAction (BeatJump beats)
         | abs beats >= 1 / 32 && abs beats <= 512 = Right ()
         | otherwise = Left "beatjump must be between -512 and -1/32 or between 1/32 and 512"
+    validateAction (BeatJumpAbsolute beat)
+        | beat >= 1 = Right ()
+        | otherwise = Left "beatjumpabs must target beat 1 or later"
     validateAction _ = Right ()
     validCodeCharacter character = isAsciiLower character || isDigit character

@@ -85,10 +85,14 @@ Beat jumps are signed ordered actions:
 ```haskell
 d1 $ beatjump 4
 d1 $ beatjump (-8)
+d1 $ beatjumpabs 32
+d1 $ beatjumpabs 64
 ```
 
 When the playhead is inside an active loop, Mixxx moves the loop by the
 requested beat count instead of moving only the playhead.
+`beatjumpabs` always targets the numbered analyzed beat, where beat 1 is the
+first beat in the track.
 
 Tempo and persistent sync are desired state; one-shot sync operations remain
 ordered actions:
